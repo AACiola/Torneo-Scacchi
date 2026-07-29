@@ -1,0 +1,2872 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Gestione Torneo Scacchi</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#12161d">
+<link rel="icon" href="icons/icon-32.png">
+<!-- iOS: rende l'app installabile a schermo intero da Safari -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TorneoScacchi">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--bg2:#161b27;--bg3:#1e2535;--bg4:#252d3d;
+  --border:#2e3850;--border2:#3d4f6e;
+  --text:#e8eaf0;--text2:#a0aec0;--text3:#6b7a96;
+  --accent:#3b82f6;--accent2:#2563eb;--accent-glow:rgba(59,130,246,0.15);
+  --green:#22c55e;--red:#ef4444;--yellow:#f59e0b;--purple:#8b5cf6;
+  --white-sq:#e2d5c0;--black-sq:#4a3728;
+  --radius:6px;--radius2:10px;
+  --shadow:0 2px 8px rgba(0,0,0,0.4);
+  --font:'Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono','Fira Code',monospace;
+}
+.light{
+  --bg:#f0f2f5;--bg2:#ffffff;--bg3:#e8ecf2;--bg4:#dde3ed;
+  --border:#c8d0de;--border2:#a8b4c8;
+  --text:#1a2035;--text2:#4a5568;--text3:#718096;
+  --accent:#2563eb;--accent2:#1d4ed8;--accent-glow:rgba(37,99,235,0.1);
+  --shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+a{color:var(--accent);text-decoration:none}
+button{cursor:pointer;font-family:var(--font);font-size:13px}
+input,select,textarea{font-family:var(--font);font-size:13px;color:var(--text);background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:6px 10px;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+table{border-collapse:collapse;width:100%}
+th{font-weight:600;color:var(--text2);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)}
+td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg3)}
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-green{background:rgba(34,197,94,.15);color:var(--green)}
+.badge-red{background:rgba(239,68,68,.15);color:var(--red)}
+.badge-yellow{background:rgba(245,158,11,.15);color:var(--yellow)}
+.badge-blue{background:rgba(59,130,246,.15);color:var(--accent)}
+.badge-gray{background:var(--bg4);color:var(--text2)}
+/* ===== LAYOUT ===== */
+#app{display:flex;height:100vh;overflow:hidden}
+/* SIDEBAR */
+#sidebar{width:220px;min-width:220px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+.sidebar-logo{padding:18px 16px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.sidebar-logo .logo-icon{width:32px;height:32px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.sidebar-logo .logo-text{font-size:13px;font-weight:700;color:var(--text);line-height:1.2}
+.sidebar-logo .logo-sub{font-size:11px;color:var(--text3)}
+.sidebar-section{padding:10px 8px 4px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:var(--radius);margin:1px 6px;color:var(--text2);font-size:13px;cursor:pointer;transition:all .15s;border:none;background:none;width:calc(100% - 12px);text-align:left}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--accent-glow);color:var(--accent);font-weight:600}
+.nav-item .nav-icon{width:18px;text-align:center;font-size:15px}
+.nav-item .nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:10px}
+.sidebar-footer{margin-top:auto;padding:12px 8px;border-top:1px solid var(--border)}
+.sidebar-credit{font-size:10px;color:var(--text3);text-align:center;margin-top:10px;opacity:.7}
+/* MAIN */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#topbar{height:52px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0}
+.topbar-title{font-size:16px;font-weight:700;flex:1}
+.topbar-info{display:flex;gap:16px;align-items:center}
+.topbar-chip{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:5px}
+.topbar-chip b{color:var(--text)}
+#content{flex:1;overflow-y:auto;padding:20px}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius);border:none;font-weight:500;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2)}
+.btn-success{background:var(--green);color:#fff}.btn-success:hover{background:#16a34a}
+.btn-danger{background:var(--red);color:#fff}.btn-danger:hover{background:#dc2626}
+.btn-warning{background:var(--yellow);color:#000}.btn-warning:hover{background:#d97706}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-xs{padding:2px 7px;font-size:11px}
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:16px;margin-bottom:14px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px}
+.card-title{font-size:14px;font-weight:700;color:var(--text)}
+.card-sub{font-size:12px;color:var(--text3)}
+/* GRID */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.grid-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px}
+/* STATS */
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:14px 16px}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;font-weight:600;margin-bottom:4px}
+.stat-value{font-size:26px;font-weight:800;color:var(--text);line-height:1}
+.stat-sub{font-size:11px;color:var(--text2);margin-top:3px}
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:1000;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);width:600px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:15px;font-weight:700}
+.modal-body{padding:20px}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+/* FORM */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-label{font-size:12px;font-weight:600;color:var(--text2)}
+.form-hint{font-size:11px;color:var(--text3)}
+.fsi-results{position:absolute;left:0;right:0;top:100%;z-index:50;background:var(--bg2);border:1px solid var(--border);border-radius:8px;margin-top:4px;max-height:260px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none}
+.fsi-results.open{display:block}
+.fsi-result-item{padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border);font-size:13px}
+.fsi-result-item:last-child{border-bottom:none}
+.fsi-result-item:hover{background:var(--bg3)}
+.fsi-result-name{font-weight:600}
+.fsi-result-meta{color:var(--text3);font-size:11px;margin-top:2px}
+.fsi-import-box{border:1px dashed var(--border);border-radius:10px;padding:14px;margin-top:10px}
+.fsi-import-status{font-size:12px;color:var(--text2);margin-top:8px}
+input[type=text],input[type=number],input[type=date],input[type=email],input[type=tel],select,textarea{width:100%}
+textarea{resize:vertical;min-height:70px}
+/* ALERT */
+.alert{padding:10px 14px;border-radius:var(--radius);margin-bottom:12px;font-size:13px;display:flex;align-items:flex-start;gap:8px}
+.alert-warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:var(--yellow)}
+.alert-err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:var(--red)}
+.alert-info{background:var(--accent-glow);border:1px solid rgba(59,130,246,.3);color:var(--accent)}
+.alert-ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);color:var(--green)}
+/* PAIRING TABLE */
+.pairing-table td:first-child{font-weight:700;color:var(--text3);font-size:12px;width:40px}
+.color-w{display:inline-block;width:12px;height:12px;background:var(--white-sq);border:1px solid #888;border-radius:2px;vertical-align:middle}
+.color-b{display:inline-block;width:12px;height:12px;background:var(--black-sq);border-radius:2px;vertical-align:middle}
+.result-btn{padding:3px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg3);cursor:pointer;font-size:12px;font-weight:600;transition:all .1s}
+.result-btn:hover{border-color:var(--accent);color:var(--accent)}
+.result-btn.selected-1-0{background:#1a3a1a;border-color:var(--green);color:var(--green)}
+.result-btn.selected-0-1{background:#3a1a1a;border-color:var(--red);color:var(--red)}
+.result-btn.selected-half{background:#2a2a1a;border-color:var(--yellow);color:var(--yellow)}
+.result-btn.selected-bye{background:#1a1a3a;border-color:var(--purple);color:var(--purple)}
+.result-btn.selected-ff-w{background:#0a2a0a;border-color:#4ade80;color:#4ade80}
+.result-btn.selected-ff-b{background:#2a0a0a;border-color:#f87171;color:#f87171}
+/* STANDINGS */
+.rank-medal{font-size:16px}
+.score-cell{font-weight:700;font-size:15px}
+.color-history span{font-size:11px;font-weight:700;padding:1px 4px;border-radius:3px;margin-right:1px}
+.color-history .ch-w{background:var(--white-sq);color:#333}
+.color-history .ch-b{background:var(--black-sq);color:#fff}
+.color-history .ch-bye{background:var(--purple);color:#fff}
+/* CROSSTABLE */
+.cross-table th,.cross-table td{font-size:11px;padding:4px 6px;text-align:center}
+.cross-table .player-col{text-align:left;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.cross-self{background:var(--bg4)}
+.cross-w{color:var(--green);font-weight:700}
+.cross-l{color:var(--red)}
+.cross-d{color:var(--yellow)}
+/* PRINT */
+@media print{
+  #sidebar,#topbar,.no-print{display:none!important}
+  #main{overflow:visible}
+  #content{overflow:visible;padding:0}
+  body{background:#fff;color:#000}
+  .card{border:1px solid #ccc;page-break-inside:avoid}
+  .btn{display:none}
+}
+/* SECTION PAGES */
+.page{display:none}.page.active{display:block}
+.guida-toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px}
+.guida-toc-grid a{color:var(--accent);text-decoration:none;font-size:13px;padding:4px 0}
+.guida-toc-grid a:hover{text-decoration:underline}
+.guida-section{margin-bottom:16px;scroll-margin-top:16px}
+.guida-section h2{font-size:16px;margin-bottom:10px;color:var(--text)}
+.guida-section h3{font-size:13px;margin:14px 0 6px;color:var(--accent)}
+.guida-section p{font-size:13px;line-height:1.6;color:var(--text2);margin-bottom:8px}
+.guida-section ol,.guida-section ul{font-size:13px;line-height:1.6;color:var(--text2);margin:0 0 10px 20px}
+.guida-section li{margin-bottom:4px}
+.guida-section code{background:var(--bg3);padding:1px 5px;border-radius:4px;font-size:12px}
+.guida-table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12px}
+.guida-table th{background:var(--bg3);text-align:left;padding:8px;border:1px solid var(--border)}
+.guida-table td{padding:8px;border:1px solid var(--border);color:var(--text2)}
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-state .es-icon{font-size:48px;margin-bottom:16px}
+.empty-state h3{font-size:17px;font-weight:600;color:var(--text2);margin-bottom:8px}
+/* TABS */
+.tabs{display:flex;gap:2px;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:0}
+.tab{padding:8px 16px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+/* SEARCH BAR */
+.search-bar{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.search-input{flex:1;max-width:280px}
+/* TOGGLE */
+.toggle{display:flex;align-items:center;gap:8px;cursor:pointer}
+.toggle-switch{width:36px;height:20px;background:var(--border);border-radius:20px;position:relative;transition:background .15s}
+.toggle-switch::after{content:'';position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left .15s}
+.toggle input:checked+.toggle-switch{background:var(--accent)}
+.toggle input:checked+.toggle-switch::after{left:18px}
+.toggle input{display:none}
+/* ROUND SELECTOR */
+.round-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:16px}
+.round-tab{padding:5px 14px;border-radius:20px;border:1px solid var(--border);cursor:pointer;font-size:12px;font-weight:600;color:var(--text2);transition:all .15s}
+.round-tab:hover{border-color:var(--accent);color:var(--accent)}
+.round-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.round-tab.done{border-color:var(--green);color:var(--green)}
+/* PLAYER CARD MODAL */
+.modal-lg{width:760px}
+/* SCROLLABLE TABLE WRAPPER */
+.table-wrap{overflow-x:auto}
+/* TOP SECTION SPLIT */
+.split{display:flex;gap:14px;align-items:flex-start}
+.split-left{flex:1;min-width:0}
+.split-right{width:300px;flex-shrink:0}
+/* ALERTS PANEL */
+.alerts-panel{display:flex;flex-direction:column;gap:6px}
+/* PROGRESS BAR */
+.progress-bar{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;background:var(--accent);transition:width .3s}
+</style>
+</head>
+<body>
+<div id="app">
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">♟</div>
+    <div><div class="logo-text">TorneoScacchi</div><div class="logo-sub">Gestione Torneo</div></div>
+  </div>
+  <div class="sidebar-section">Principale</div>
+  <button class="nav-item active" onclick="navigate('dashboard')"><span class="nav-icon">🏠</span>Dashboard</button>
+  <button class="nav-item" onclick="navigate('torneo')"><span class="nav-icon">🏆</span>Torneo</button>
+  <button class="nav-item" onclick="navigate('giocatori')"><span class="nav-icon">👥</span>Giocatori</button>
+  <div class="sidebar-section">Gara</div>
+  <button class="nav-item" id="nav-turni" onclick="navigate('turni')"><span class="nav-icon">♟</span>Accoppiamenti</button>
+  <button class="nav-item" id="nav-risultati" onclick="navigate('risultati')"><span class="nav-icon">✏️</span>Inserimento Risultati</button>
+  <button class="nav-item" onclick="navigate('classifica')"><span class="nav-icon">📊</span>Classifica</button>
+  <div class="sidebar-section">Gestione</div>
+  <button class="nav-item" onclick="navigate('report')"><span class="nav-icon">🖨️</span>Report / Stampa</button>
+  <button class="nav-item" onclick="navigate('impostazioni')"><span class="nav-icon">⚙️</span>Impostazioni</button>
+  <button class="nav-item" onclick="navigate('guida')"><span class="nav-icon">📖</span>Guida</button>
+  <div class="sidebar-footer">
+    <button class="btn btn-ghost btn-sm" onclick="toggleTheme()" style="width:100%">🌙 Tema Scuro/Chiaro</button>
+    <div class="sidebar-credit">di Angelo Ciola — versione Luglio 2026</div>
+  </div>
+</nav>
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div class="topbar-title" id="topbar-title">Nuovo Torneo</div>
+    <div class="topbar-info">
+      <div class="topbar-chip" id="chip-round">Turno <b id="chip-round-n">—</b></div>
+      <div class="topbar-chip" id="chip-players">Giocatori <b id="chip-players-n">0</b></div>
+      <div class="topbar-chip" id="chip-status"><b id="chip-status-t">—</b></div>
+    </div>
+  </div>
+  <div id="content">
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
+        <div><h2 style="font-size:20px;font-weight:800">Dashboard</h2><p style="color:var(--text3);font-size:12px">Panoramica del torneo</p></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="loadDemo()">📂 Carica Demo</button>
+          <button class="btn btn-primary btn-sm" onclick="navigate('turni');generateRound()">⚡ Genera Turno</button>
+        </div>
+      </div>
+      <div class="grid-4" style="margin-bottom:16px" id="dash-stats"></div>
+      <div class="split">
+        <div class="split-left">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Top 10 Classifica</span><button class="btn btn-ghost btn-xs" onclick="navigate('classifica')">Vedi tutto →</button></div>
+            <div class="table-wrap"><table id="dash-top10"><thead><tr><th>#</th><th>Giocatore</th><th>Pts</th><th>Buc.</th><th>SB</th></tr></thead><tbody id="dash-top10-body"></tbody></table></div>
+          </div>
+        </div>
+        <div class="split-right">
+          <div class="card">
+            <div class="card-header"><span class="card-title">⚠️ Avvisi</span></div>
+            <div id="dash-alerts" class="alerts-panel"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Azioni Rapide</span></div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <button class="btn btn-ghost btn-sm" onclick="navigate('giocatori');openPlayerModal()" style="justify-content:flex-start">➕ Aggiungi giocatore</button>
+              <button class="btn btn-ghost btn-sm" onclick="navigate('turni')" style="justify-content:flex-start">♟ Gestisci accoppiamenti</button>
+              <button class="btn btn-ghost btn-sm" onclick="navigate('risultati')" style="justify-content:flex-start">✏️ Inserisci risultati</button>
+              <button class="btn btn-ghost btn-sm" onclick="navigate('classifica')" style="justify-content:flex-start">📊 Visualizza classifica</button>
+              <button class="btn btn-ghost btn-sm" onclick="exportJSON()" style="justify-content:flex-start">💾 Backup JSON</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- TORNEO -->
+    <div class="page" id="page-torneo">
+      <div style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
+        <div><h2 style="font-size:20px;font-weight:800">Impostazioni Torneo</h2><p style="color:var(--text3);font-size:12px">Dati generali del torneo</p></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="newTournament()">🆕 Nuovo Torneo</button>
+          <button class="btn btn-primary btn-sm" onclick="saveTournament()">💾 Salva</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Informazioni Generali</span></div>
+          <div class="form-group" style="margin-bottom:10px"><label class="form-label">Nome torneo *</label><input type="text" id="t-name" placeholder="es. Torneo Primavera 2025"></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Sede</label><input type="text" id="t-location" placeholder="es. Circolo Scacchistico Milano"></div>
+            <div class="form-group"><label class="form-label">Città</label><input type="text" id="t-city" placeholder="es. Milano"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Data inizio</label><input type="date" id="t-date-start"></div>
+            <div class="form-group"><label class="form-label">Data fine</label><input type="date" id="t-date-end"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Arbitro</label><input type="text" id="t-arbiter"></div>
+            <div class="form-group"><label class="form-label">Organizzatore</label><input type="text" id="t-organizer"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Parametri di Gara</span></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">N. turni *</label><input type="number" id="t-rounds" value="7" min="1" max="20"></div>
+            <div class="form-group"><label class="form-label">Turno corrente</label><input type="number" id="t-current-round" value="0" min="0" readonly style="color:var(--text3)"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Controllo del tempo</label><input type="text" id="t-time" placeholder="es. 90'+30'' / 15'+10''"></div>
+            <div class="form-group"><label class="form-label">Cadenza</label><select id="t-cadence"><option>Standard</option><option>Rapido</option><option>Lampo</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Elo minimo</label><input type="number" id="t-min-elo" placeholder="es. 1200" min="0"></div>
+            <div class="form-group"><label class="form-label">Categoria</label><input type="text" id="t-category" placeholder="es. Open, Under 18..."></div>
+          </div>
+          <div class="form-group" style="margin-bottom:10px"><label class="form-label">Note</label><textarea id="t-notes" placeholder="Informazioni aggiuntive..."></textarea></div>
+        </div>
+      </div>
+      <div class="card" id="import-card">
+        <div class="card-header"><span class="card-title">📥 Importa / Esporta Dati</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" onclick="importCSVTrigger()">📄 Importa giocatori CSV</button>
+          <button class="btn btn-ghost btn-sm" onclick="importJSONTrigger()">📂 Carica backup JSON</button>
+          <button class="btn btn-ghost btn-sm" onclick="exportJSON()">💾 Esporta backup JSON</button>
+          <button class="btn btn-ghost btn-sm" onclick="exportPlayersCSV()">📤 Esporta giocatori CSV</button>
+          <input type="file" id="file-csv" accept=".csv" style="display:none" onchange="importCSV(event)">
+          <input type="file" id="file-json" accept=".json" style="display:none" onchange="importJSON(event)">
+        </div>
+        <p class="form-hint" style="margin-top:8px">CSV atteso: Cognome;Nome;DataNascita;Società;Città;EloITA;EloFIDE;Categoria;Tessera</p>
+      </div>
+    </div>
+    <!-- GIOCATORI -->
+    <div class="page" id="page-giocatori">
+      <div style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
+        <div><h2 style="font-size:20px;font-weight:800">Giocatori</h2><p style="color:var(--text3);font-size:12px" id="players-count-label">0 iscritti</p></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="importCSVTrigger()">📄 Importa CSV</button>
+          <button class="btn btn-primary btn-sm" onclick="openPlayerModal()">➕ Aggiungi</button>
+        </div>
+      </div>
+      <div class="search-bar">
+        <input type="text" class="search-input" id="player-search" placeholder="Cerca giocatore..." oninput="renderPlayers()">
+        <select id="player-filter-status" onchange="renderPlayers()">
+          <option value="">Tutti</option>
+          <option value="active">Attivi</option>
+          <option value="withdrawn">Ritirati</option>
+        </select>
+        <select id="player-sort" onchange="renderPlayers()">
+          <option value="elo">Ordina per Elo ITA</option>
+          <option value="name">Ordina per Cognome</option>
+          <option value="id">Ordina per Num.</option>
+        </select>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="table-wrap">
+          <table id="players-table">
+            <thead><tr><th>#</th><th>Giocatore</th><th>Data Nasc.</th><th>Società</th><th>Elo ITA</th><th>Elo FIDE</th><th>Cat.</th><th>Tessera</th><th>Presenza</th><th>Stato</th><th>Azioni</th></tr></thead>
+            <tbody id="players-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <!-- TURNI / ACCOPPIAMENTI -->
+    <div class="page" id="page-turni">
+      <div style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
+        <div><h2 style="font-size:20px;font-weight:800">Accoppiamenti</h2><p style="color:var(--text3);font-size:12px" id="pairings-subtitle">Gestione turni e abbinamenti</p></div>
+        <div style="display:flex;gap:8px" id="pairings-actions"></div>
+      </div>
+      <div class="round-tabs" id="round-tabs"></div>
+      <div id="pairings-content"></div>
+    </div>
+    <!-- RISULTATI -->
+    <div class="page" id="page-risultati">
+      <div style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
+        <div><h2 style="font-size:20px;font-weight:800">Inserimento Risultati</h2><p style="color:var(--text3);font-size:12px" id="results-subtitle">Turno corrente</p></div>
+        <div style="display:flex;gap:8px" id="results-actions"></div>
+      </div>
+      <div class="round-tabs" id="results-round-tabs"></div>
+      <div id="results-content"></div>
+    </div>
+    <!-- CLASSIFICA -->
+    <div class="page" id="page-classifica">
+      <div style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
+        <div><h2 style="font-size:20px;font-weight:800">Classifica</h2><p style="color:var(--text3);font-size:12px">Aggiornata ai risultati inseriti</p></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="printStandings()">🖨️ Stampa</button>
+          <button class="btn btn-ghost btn-sm" onclick="navigate('report');showCrosstable()">⊞ Tabellone</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'standings-tab','tab-classifica')">Classifica</div>
+        <div class="tab" onclick="switchTab(this,'crosstable-tab','tab-classifica')">Tabellone</div>
+      </div>
+      <div id="standings-tab">
+        <div class="card" style="padding:0">
+          <div class="table-wrap"><table id="standings-table"><thead><tr><th>#</th><th>Giocatore</th><th>Elo</th><th>Pts</th><th>Buc.</th><th>Buc-1</th><th>SB</th><th>Vinte</th><th>Colori</th><th>Stato</th></tr></thead><tbody id="standings-body"></tbody></table></div>
+        </div>
+      </div>
+      <div id="crosstable-tab" style="display:none">
+        <div class="card" style="padding:0"><div class="table-wrap" id="crosstable-container"></div></div>
+      </div>
+    </div>
+    <!-- REPORT -->
+    <div class="page" id="page-report">
+      <div style="margin-bottom:16px"><h2 style="font-size:20px;font-weight:800">Report & Stampa</h2><p style="color:var(--text3);font-size:12px">Genera e stampa documenti del torneo</p></div>
+      <div class="grid-3">
+        <div class="card" style="text-align:center">
+          <div style="font-size:32px;margin-bottom:8px">♟</div>
+          <div class="card-title">Accoppiamenti Turno</div>
+          <p class="card-sub" style="margin:6px 0 12px">Stampa tabellone abbinamenti</p>
+          <select id="report-round-sel" style="margin-bottom:8px;width:100%"></select>
+          <button class="btn btn-primary" style="width:100%" onclick="printRound()">🖨️ Stampa</button>
+        </div>
+        <div class="card" style="text-align:center">
+          <div style="font-size:32px;margin-bottom:8px">📊</div>
+          <div class="card-title">Classifica</div>
+          <p class="card-sub" style="margin:6px 0 12px">Stampa classifica aggiornata</p>
+          <button class="btn btn-primary" style="width:100%;margin-top:28px" onclick="printStandings()">🖨️ Stampa</button>
+        </div>
+        <div class="card" style="text-align:center">
+          <div style="font-size:32px;margin-bottom:8px">⊞</div>
+          <div class="card-title">Tabellone</div>
+          <p class="card-sub" style="margin:6px 0 12px">Stampa crosstable completo</p>
+          <button class="btn btn-primary" style="width:100%;margin-top:28px" onclick="printCrosstable()">🖨️ Stampa</button>
+        </div>
+        <div class="card" style="text-align:center">
+          <div style="font-size:32px;margin-bottom:8px">👥</div>
+          <div class="card-title">Lista Giocatori</div>
+          <p class="card-sub" style="margin:6px 0 12px">Elenco iscritti completo</p>
+          <button class="btn btn-primary" style="width:100%;margin-top:28px" onclick="printPlayers()">🖨️ Stampa</button>
+        </div>
+        <div class="card" style="text-align:center">
+          <div style="font-size:32px;margin-bottom:8px">💾</div>
+          <div class="card-title">Backup JSON</div>
+          <p class="card-sub" style="margin:6px 0 12px">Esporta tutti i dati del torneo</p>
+          <button class="btn btn-primary" style="width:100%;margin-top:28px" onclick="exportJSON()">📥 Esporta</button>
+        </div>
+        <div class="card" style="text-align:center">
+          <div style="font-size:32px;margin-bottom:8px">📄</div>
+          <div class="card-title">Esporta CSV</div>
+          <p class="card-sub" style="margin:6px 0 12px">Giocatori e classifica in CSV</p>
+          <button class="btn btn-primary" style="width:100%;margin-top:28px" onclick="exportStandingsCSV()">📥 Esporta</button>
+        </div>
+      </div>
+      <div id="print-area" style="display:none"></div>
+    </div>
+    <!-- IMPOSTAZIONI -->
+    <div class="page" id="page-impostazioni">
+      <div style="margin-bottom:16px"><h2 style="font-size:20px;font-weight:800">Impostazioni & Regole Accoppiamento</h2><p style="color:var(--text3);font-size:12px">Configurazione motore accoppiamenti Swiss Italiano</p></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Regole Accoppiamento</span></div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">Sistema accoppiamento</label>
+            <select id="cfg-system" onchange="updateSystemHint()">
+              <option value="italian-swiss">Swiss Italiano (FSI)</option>
+              <option value="round-robin">Girone all'Italiana</option>
+            </select>
+            <p class="form-hint" id="cfg-system-hint" style="margin-top:6px"></p>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">Ordinamento in score group</label>
+            <select id="cfg-group-sort">
+              <option value="elo-ita">Elo ITA</option>
+              <option value="elo-fide">Elo FIDE</option>
+              <option value="seed">Numero di gara</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">Priorità colore</label>
+            <select id="cfg-color-priority">
+              <option value="absolute">Assoluta (max 2 stesso colore)</option>
+              <option value="strong">Forte (preferita ma non vincolante)</option>
+              <option value="mild">Lieve</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">Max partite stesso colore consecutivo</label>
+            <select id="cfg-max-same-color">
+              <option value="2">2 (standard FSI)</option>
+              <option value="3">3 (più permissivo)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">Bye — assegnazione</label>
+            <select id="cfg-bye-rule">
+              <option value="last">Ultimo in classifica non ancora con bye</option>
+              <option value="lowest-score">Punteggio più basso tra attivi</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">Punti bye (assegnati al giocatore)</label>
+            <select id="cfg-bye-points">
+              <option value="1">1 punto (bye completo)</option>
+              <option value="0.5">½ punto</option>
+              <option value="0">0 punti</option>
+            </select>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Spareggi (Tie-breaks)</span></div>
+          <p class="form-hint" style="margin-bottom:10px">Ordine di applicazione degli spareggi (1° = più importante)</p>
+          <div id="tiebreak-list"></div>
+          <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="resetTiebreaks()">↺ Ripristina default</button>
+          <div class="card-header" style="margin-top:18px"><span class="card-title">Avanzate</span></div>
+          <div class="form-group" style="margin-bottom:10px">
+            <label class="toggle"><input type="checkbox" id="cfg-allow-rematch"><span class="toggle-switch"></span><span style="font-size:12px">Permetti rivincite (sconsigliato)</span></label>
+          </div>
+          <div class="form-group" style="margin-bottom:10px">
+            <label class="toggle"><input type="checkbox" id="cfg-warn-color" checked><span class="toggle-switch"></span><span style="font-size:12px">Avvisa per problemi colore</span></label>
+          </div>
+          <div class="form-group" style="margin-bottom:10px">
+            <label class="toggle"><input type="checkbox" id="cfg-auto-bye" checked><span class="toggle-switch"></span><span style="font-size:12px">Assegna bye automaticamente</span></label>
+          </div>
+          <div class="form-group" style="margin-bottom:10px">
+            <label class="toggle"><input type="checkbox" id="cfg-lock-rounds" checked><span class="toggle-switch"></span><span style="font-size:12px">Blocca turni confermati</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-header"><span class="card-title">📋 Lista Elo FSI (ricerca giocatori)</span></div>
+        <p class="form-hint" style="margin-bottom:10px">
+          Importa il file di testo ufficiale della Federazione Scacchistica Italiana per cercare
+          automaticamente Elo, categoria e dati anagrafici mentre aggiungi un giocatore.
+          Scaricalo da <b>torneionline.com → Elo → Lista in formato Testo</b> (aggiornato mensilmente),
+          scompatta lo zip e carica qui il file .txt.
+        </p>
+        <div class="fsi-import-box">
+          <input type="file" id="fsi-file-input" accept=".txt" onchange="importFSIList(this.files[0])">
+          <div class="fsi-import-status" id="fsi-import-status">Nessuna lista caricata.</div>
+          <button class="btn btn-ghost btn-sm" style="margin-top:8px" id="fsi-clear-btn" onclick="clearFSIList()" hidden>🗑️ Rimuovi lista</button>
+        </div>
+        <p class="form-hint" style="margin-top:10px">
+          ⚠️ Questa lista contiene Elo, categoria, provincia, data di nascita e tessera — <b>non</b> include
+          società/club (non presente nel file FSI), che andrà comunque inserita a mano.
+        </p>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
+        <button class="btn btn-ghost" onclick="resetSettings()">Ripristina default</button>
+        <button class="btn btn-primary" onclick="saveSettings()">💾 Salva impostazioni</button>
+      </div>
+    </div>
+
+<!-- PAGINA GUIDA -->
+<div class="page" id="page-guida">
+  <div class="page-header">
+    <div><h1>Guida</h1><p class="page-sub">Manuale d'uso di TorneoScacchi</p></div>
+  </div>
+
+  <div class="guida-toc card" style="margin-bottom:18px">
+    <div class="card-header"><span class="card-title">Indice</span></div>
+    <div class="guida-toc-grid">
+      <a href="#g-1">1. Le versioni disponibili</a>
+      <a href="#g-2">2. Primo avvio e creazione torneo</a>
+      <a href="#g-3">3. Gestione dei giocatori</a>
+      <a href="#g-4">4. Ricerca automatica Elo FSI</a>
+      <a href="#g-5">5. Generazione turni (Italo-Svizzero)</a>
+      <a href="#g-6">6. Girone all'Italiana</a>
+      <a href="#g-7">7. Modifica manuale abbinamenti</a>
+      <a href="#g-8">8. Inserimento risultati</a>
+      <a href="#g-9">9. Classifica e spareggi</a>
+      <a href="#g-10">10. Tabellone, stampa, esportazioni</a>
+      <a href="#g-11">11. Backup e trasferimento dati</a>
+      <a href="#g-12">12. Domande frequenti</a>
+    </div>
+  </div>
+
+  <div class="card guida-section" id="g-1">
+    <h2>1. Le versioni disponibili</h2>
+    <p>TorneoScacchi esiste in tre forme, tutte basate sullo stesso programma: puoi usarne una sola oppure combinarle, trasferendo i dati con il backup JSON (capitolo 11).</p>
+    <table class="guida-table">
+      <thead><tr><th>Versione</th><th>Come si usa</th><th>Punti di forza</th></tr></thead>
+      <tbody>
+        <tr><td>Browser (file .html)</td><td>Doppio click sul file, si apre nel browser</td><td>Nessuna installazione, nessun aggiornamento da rifare</td></tr>
+        <tr><td>App Windows (.exe)</td><td>Si installa una volta, resta nel menu Start/Desktop</td><td>Finestra propria, non si perde tra le schede del browser</td></tr>
+        <tr><td>App mobile (PWA)</td><td>Si installa dal browser del telefono ("Aggiungi a Home")</td><td>Funziona su Android e iPhone, anche offline</td></tr>
+      </tbody>
+    </table>
+    <div class="alert alert-info">💡 Browser e app Windows <b>non condividono i dati automaticamente</b>: sono due archivi separati, anche sullo stesso computer. Per portare un torneo dall'uno all'altro usa il Backup JSON.</div>
+    <div class="alert alert-warn">⚠️ L'app Windows non è firmata digitalmente: al primo avvio Windows potrebbe mostrare un avviso SmartScreen. È normale per software gratuito e non firmato: clicca "Ulteriori informazioni" → "Esegui comunque".</div>
+  </div>
+
+  <div class="card guida-section" id="g-2">
+    <h2>2. Primo avvio e creazione di un torneo</h2>
+    <p>Alla prima apertura, l'app carica automaticamente un torneo dimostrativo per farti esplorare le funzioni. Per iniziare un torneo vero e proprio:</p>
+    <ol>
+      <li>Clicca <b>"🆕 Nuovo Torneo"</b> nel menu in alto.</li>
+      <li>Compila i dati del torneo: nome, luogo, date, arbitro, numero di turni previsti, cadenza di gioco.</li>
+      <li>In <b>Impostazioni</b>, verifica i parametri del sorteggio — i valori predefiniti seguono le regole standard FSI e vanno bene nella maggior parte dei casi.</li>
+      <li>Passa alla sezione <b>Giocatori</b> per iniziare a inserire gli iscritti (capitolo 3).</li>
+    </ol>
+    <div class="alert alert-info">💡 Il torneo attivo si salva <b>automaticamente</b> nel dispositivo ad ogni modifica: non serve premere alcun pulsante "Salva". Resta comunque buona norma esportare un backup JSON periodicamente (capitolo 11).</div>
+  </div>
+
+  <div class="card guida-section" id="g-3">
+    <h2>3. Gestione dei giocatori</h2>
+    <h3>Aggiungere un giocatore</h3>
+    <ol>
+      <li>Nella sezione <b>Giocatori</b>, clicca <b>"+ Aggiungi Giocatore"</b>.</li>
+      <li>Compila almeno Cognome e Nome (obbligatori). Gli altri campi sono facoltativi ma utili per classifica e spareggi.</li>
+      <li>Puoi velocizzare l'inserimento con la ricerca automatica FSI (capitolo 4).</li>
+      <li>Salva: il giocatore compare subito nell'elenco, pronto per il sorteggio.</li>
+    </ol>
+    <h3>Importare più giocatori insieme (CSV)</h3>
+    <p>Prepara un file CSV con questa intestazione, nell'ordine esatto: <code>Cognome;Nome;DataNascita;Società;Città;EloITA;EloFIDE;Categoria;Tessera</code>. Poi clicca <b>"📂 Importa CSV"</b>. Il pulsante <b>"💾 Esporta CSV"</b> fa l'operazione inversa.</p>
+    <h3>Modificare o disattivare un giocatore</h3>
+    <p>Se un iscritto si ritira a metà torneo, non va eliminato: impostane lo <b>Stato</b> su "Ritirato" — l'app lo escluderà dai turni successivi mantenendo intatti i risultati già disputati.</p>
+  </div>
+
+  <div class="card guida-section" id="g-4">
+    <h2>4. Ricerca automatica nella lista Elo FSI</h2>
+    <p>Compila automaticamente Elo, categoria, data di nascita e numero di tessera cercando il giocatore nell'elenco ufficiale dei tesserati FSI.</p>
+    <h3>Passo 1 — Scaricare la lista ufficiale</h3>
+    <p>Vai su <code>torneionline.com</code>, sezione Elo → "Lista in formato Testo" (gratuita, aggiornata mensilmente). Scarica lo zip e scompattalo: otterrai un file <code>.txt</code>.</p>
+    <h3>Passo 2 — Importarla</h3>
+    <p>Vai in <b>Impostazioni</b> → "📋 Lista Elo FSI", seleziona il file <code>.txt</code>. La lista resta salvata nel dispositivo.</p>
+    <h3>Passo 3 — Usarla</h3>
+    <p>Apri "+ Aggiungi Giocatore": in cima trovi "🔍 Cerca nella lista Elo FSI". Digita cognome e/o nome, clicca il risultato corretto: i campi si compilano da soli.</p>
+    <div class="alert alert-warn">⚠️ La lista FSI <b>non contiene società e città</b> di appartenenza — solo la provincia. Questi due campi vanno sempre inseriti a mano.</div>
+  </div>
+
+  <div class="card guida-section" id="g-5">
+    <h2>5. Generazione dei turni (sorteggio Italo-Svizzero)</h2>
+    <p>TorneoScacchi raggruppa i giocatori per punteggio, abbina prima all'interno dello stesso gruppo e, se necessario, fa "scendere" (float) i giocatori in eccesso al gruppo inferiore.</p>
+    <ol>
+      <li>Vai in <b>Turni</b> e clicca <b>"🎲 Genera Turno"</b>.</li>
+      <li>L'app mostra tavoli, colori assegnati ed eventuale bye.</li>
+      <li>Leggi gli eventuali avvisi: l'app spiega sempre perché è stata necessaria una scelta non ideale.</li>
+      <li>Quando è tutto corretto, clicca <b>"✅ Conferma Turno"</b>.</li>
+    </ol>
+    <h3>Come funziona la ricerca dell'abbinamento</h3>
+    <p>Il motore prova ad abbinare ogni giocatore con l'avversario più vicino in classifica; se un abbinamento porta a un vicolo cieco più avanti, <b>torna indietro automaticamente</b> e prova una combinazione diversa. Le rivincite vengono forzate solo come ultima risorsa, quando è matematicamente impossibile evitarle.</p>
+    <p>Finché il turno non è confermato puoi sempre: rigenerarlo, scambiare i colori di un tavolo, o modificare gli abbinamenti a mano (capitolo 7).</p>
+  </div>
+
+  <div class="card guida-section" id="g-6">
+    <h2>6. Girone all'Italiana</h2>
+    <p>In alternativa allo Svizzero: ogni giocatore affronta tutti gli altri esattamente una volta. Il calendario completo si calcola in un colpo solo, non dipende dai risultati.</p>
+    <ol>
+      <li>Vai in <b>Impostazioni</b> → <b>Sistema accoppiamento</b> e seleziona "Girone all'Italiana".</li>
+      <li>Genera il <b>Turno 1</b> come al solito: in quel momento l'app calcola l'intero calendario e lo blocca.</li>
+      <li>Il numero di turni si calcola da solo (N−1 se pari, N se dispari).</li>
+    </ol>
+    <p>L'app usa il metodo del cerchio delle tabelle di Berger, verificato contro le tabelle ufficiali pubblicate. I colori sono bilanciati partita dopo partita (squilibrio finale entro 1-2 partite). Con un numero dispari, il bye ruota equamente tra tutti.</p>
+    <div class="alert alert-warn">⚠️ Il calendario resta quello calcolato al Turno 1. Se dopo cambi l'elenco giocatori, l'app <b>non lo ricalcola automaticamente</b> — ti avvisa della discrepanza, lasciandoti correggere i singoli tavoli con "Modifica Abbinamenti".</div>
+  </div>
+
+  <div class="card guida-section" id="g-7">
+    <h2>7. Modifica manuale degli abbinamenti</h2>
+    <p>Permette di correggere o ridisegnare gli abbinamenti di un turno non ancora confermato, per decisioni che il sistema automatico non può prendere da solo. Funziona sia con lo Svizzero sia con il Girone.</p>
+    <ol>
+      <li>Su un turno aperto, clicca <b>"✎ Modifica Abbinamenti"</b>.</li>
+      <li>Per ogni tavolo, scegli Bianco/Nero dai menu a tendina, oppure imposta "— BYE —".</li>
+      <li>Aggiungi o rimuovi tavoli liberamente.</li>
+      <li>L'app segnala rivincite (solo avviso) e giocatori assegnati più volte (blocca il salvataggio).</li>
+      <li>Clicca "Salva Abbinamenti": i tavoli si rinumerano automaticamente.</li>
+    </ol>
+  </div>
+
+  <div class="card guida-section" id="g-8">
+    <h2>8. Inserimento dei risultati</h2>
+    <ol>
+      <li>Dopo aver confermato un turno, vai in <b>Risultati</b>.</li>
+      <li>Per ogni tavolo seleziona l'esito: 1-0, 0-1, ½-½, o esiti speciali.</li>
+      <li>I bye si segnano da soli con il punteggio previsto dalle impostazioni.</li>
+      <li>Quando tutti i risultati sono inseriti, la classifica si aggiorna da sola.</li>
+    </ol>
+  </div>
+
+  <div class="card guida-section" id="g-9">
+    <h2>9. Classifica e spareggi tecnici</h2>
+    <p>Si aggiorna automaticamente dopo ogni turno, calcolando gli spareggi tecnici standard:</p>
+    <ul>
+      <li><b>Buchholz</b> — somma dei punteggi finali di tutti gli avversari affrontati.</li>
+      <li><b>Buchholz Cut-1</b> — come sopra, escludendo l'avversario con il punteggio più basso.</li>
+      <li><b>Sonneborn-Berger</b> — somma pesata: conta di più aver battuto un avversario forte.</li>
+      <li><b>Numero di vittorie</b> e <b>scontro diretto</b>, come ulteriori criteri.</li>
+    </ul>
+    <p>In Impostazioni puoi scegliere quali usare e in che ordine di priorità.</p>
+  </div>
+
+  <div class="card guida-section" id="g-10">
+    <h2>10. Tabellone incontri, stampa ed esportazioni</h2>
+    <p>Il <b>tabellone incontri</b> (crosstable) mostra in un'unica griglia tutti gli scontri diretti, turno per turno. Da ogni sezione principale trovi un pulsante di <b>stampa</b>, che apre una versione ottimizzata per la stampante.</p>
+  </div>
+
+  <div class="card guida-section" id="g-11">
+    <h2>11. Backup e trasferimento dei dati</h2>
+    <table class="guida-table">
+      <thead><tr><th>Formato</th><th>Cosa contiene</th><th>Quando usarlo</th></tr></thead>
+      <tbody>
+        <tr><td>Backup JSON</td><td>Tutto: impostazioni, giocatori, turni, risultati</td><td>Backup di sicurezza; spostare un torneo in corso su un altro dispositivo</td></tr>
+        <tr><td>CSV giocatori</td><td>Solo l'elenco iscritti</td><td>Aprire in Excel; importare gli stessi giocatori in un altro torneo</td></tr>
+      </tbody>
+    </table>
+    <p>Per fare un backup: Impostazioni → "💾 Backup JSON". Per ripristinare: Impostazioni → "📂 Importa backup JSON".</p>
+    <div class="alert alert-warn">⚠️ Importare un backup JSON <b>sostituisce</b> il torneo attualmente aperto.</div>
+  </div>
+
+  <div class="card guida-section" id="g-12">
+    <h2>12. Domande frequenti</h2>
+    <h3>Windows dice che il programma non è sicuro: posso comunque eseguirlo?</h3>
+    <p>Sì. È il normale avviso SmartScreen per software non firmato digitalmente. Clicca "Ulteriori informazioni" → "Esegui comunque".</p>
+    <h3>Non trovo il torneo che avevo creato ieri.</h3>
+    <p>Controlla quale versione stai usando: browser e app Windows non condividono i dati. Se hai un backup JSON, importalo.</p>
+    <h3>Il sorteggio propone una rivincita: è un errore?</h3>
+    <p>Non necessariamente: con pochi giocatori e molti turni può essere matematicamente inevitabile. L'app la usa solo come ultima risorsa e te lo segnala sempre.</p>
+    <h3>Posso correggere un abbinamento dopo aver confermato il turno?</h3>
+    <p>Il turno confermato è bloccato per proteggere la classifica. Puoi riaprirlo dalle azioni disponibili, ma ricontrolla i risultati già inseriti prima di confermarlo di nuovo.</p>
+    <h3>La ricerca FSI non trova un giocatore che so essere tesserato.</h3>
+    <p>Verifica di aver importato il file .txt più recente e di aver digitato il cognome esattamente come registrato in Federazione.</p>
+    <p style="text-align:center;color:var(--text3);margin-top:24px">Buon torneo! ♟</p>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- MODAL GIOCATORE -->
+<div class="modal-overlay" id="modal-player">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-player-title">Aggiungi Giocatore</span>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-player')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" id="fsi-search-wrap" style="position:relative;margin-bottom:14px">
+        <label class="form-label">🔍 Cerca nella lista Elo FSI</label>
+        <input type="text" id="fsi-search" placeholder="Digita cognome e/o nome…" autocomplete="off" oninput="fsiSearchInput()">
+        <div id="fsi-search-results" class="fsi-results"></div>
+        <div id="fsi-search-hint" class="form-hint" style="margin-top:4px"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Cognome *</label><input type="text" id="p-surname"></div>
+        <div class="form-group"><label class="form-label">Nome *</label><input type="text" id="p-name"></div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group"><label class="form-label">Data di nascita</label><input type="date" id="p-birth"></div>
+        <div class="form-group"><label class="form-label">Tessera FSI</label><input type="text" id="p-membership"></div>
+        <div class="form-group"><label class="form-label">Categoria</label><input type="text" id="p-category" placeholder="es. S, A, J"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Società</label><input type="text" id="p-club"></div>
+        <div class="form-group"><label class="form-label">Città</label><input type="text" id="p-city"></div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group"><label class="form-label">Elo ITA</label><input type="number" id="p-elo-ita" placeholder="0 = NR" min="0"></div>
+        <div class="form-group"><label class="form-label">Elo FIDE</label><input type="number" id="p-elo-fide" placeholder="0 = NR" min="0"></div>
+        <div class="form-group"><label class="form-label">Titolo FIDE</label><select id="p-title"><option value="">—</option><option>GM</option><option>IM</option><option>FM</option><option>CM</option><option>WGM</option><option>WIM</option><option>WFM</option><option>WCM</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Email</label><input type="email" id="p-email"></div>
+        <div class="form-group"><label class="form-label">Telefono</label><input type="tel" id="p-phone"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Presenza confermata</label><select id="p-presence"><option value="yes">Sì</option><option value="no">No</option><option value="unknown">Non confermata</option></select></div>
+        <div class="form-group"><label class="form-label">Stato</label><select id="p-status"><option value="active">Attivo</option><option value="withdrawn">Ritirato</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-player')">Annulla</button>
+      <button class="btn btn-primary" onclick="savePlayer()">Salva</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SCHEDA GIOCATORE -->
+<div class="modal-overlay" id="modal-playercard">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="pc-title">Scheda Giocatore</span>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-playercard')">✕</button>
+    </div>
+    <div class="modal-body" id="pc-body"></div>
+  </div>
+</div>
+
+<!-- MODAL CONFERMA -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal" style="width:420px">
+    <div class="modal-header"><span class="modal-title" id="confirm-title">Conferma</span></div>
+    <div class="modal-body"><p id="confirm-msg"></p></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-confirm')">Annulla</button>
+      <button class="btn btn-danger" id="confirm-ok-btn" onclick="">Conferma</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AVVISI ACCOPPIAMENTO -->
+<div class="modal-overlay" id="modal-warnings">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">⚠️ Avvisi Accoppiamento</span><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-warnings')">✕</button></div>
+    <div class="modal-body" id="modal-warnings-body"></div>
+    <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal('modal-warnings')">Ho capito</button></div>
+  </div>
+</div>
+
+<!-- MODAL MODIFICA ABBINAMENTI (MANUALE ASSISTITA) -->
+<div class="modal-overlay" id="modal-manual-pair">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">✎ Modifica Abbinamenti — Turno <span id="mp-round-num"></span></span>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-manual-pair')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-info" style="margin-bottom:12px">
+        ℹ️ Assegna manualmente Bianco/Nero per ogni tavolo, oppure imposta un giocatore in "BYE". Ogni giocatore attivo deve comparire esattamente una volta. Le rivincite e i problemi di colore vengono segnalati ma non bloccano il salvataggio.
+      </div>
+      <div id="mp-issues"></div>
+      <div class="table-wrap"><table class="pairing-table" id="mp-table">
+        <thead><tr><th>Tav.</th><th>Bianco</th><th>Nero</th><th></th></tr></thead>
+        <tbody id="mp-tbody"></tbody>
+      </table></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="addManualBoard()">+ Aggiungi tavolo</button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-manual-pair')">Annulla</button>
+      <button class="btn btn-primary" onclick="saveManualPairings()">Salva Abbinamenti</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================================================================
+// DATA MODEL
+// ===================================================================
+let T = {
+  name:'Nuovo Torneo',location:'',city:'',
+  dateStart:'',dateEnd:'',arbiter:'',
+  organizer:'',rounds:7,currentRound:0,timeControl:'',
+  cadence:'Standard',minElo:'',category:'',notes:'',
+  players:[],rounds_data:[], // rounds_data: array of Round objects
+  settings:{
+    system:'italian-swiss',groupSort:'elo-ita',colorPriority:'absolute',
+    maxSameColor:2,byeRule:'last',byePoints:1,allowRematch:false,
+    warnColor:true,autoBye:true,lockRounds:true,
+    tiebreaks:['points','buchholz','buchholz-cut1','sonneborn-berger','wins','direct']
+  }
+};
+
+// Player: {id,surname,name,birth,club,city,eloIta,eloFide,title,category,membership,email,phone,presence,status}
+// Round: {number,status:'open'|'confirmed', pairings:[Pairing]}
+// Pairing: {board,whiteId,blackId,result:null|'1-0'|'0-1'|'1/2'|'bye'|'ff-w'|'ff-b', manual:false}
+
+let nextPlayerId = 1;
+let editingPlayerId = null;
+let viewingRound = null; // for pairings page
+let viewingResultsRound = null;
+let mpRound = null;   // round being edited in the manual pairing editor
+let mpRows  = [];     // working rows for the manual pairing editor: [{white,black}]
+let tiebreakOrder = ['points','buchholz','buchholz-cut1','sonneborn-berger','wins','direct'];
+
+const TIEBREAK_LABELS = {
+  'points':'Punti','buchholz':'Buchholz','buchholz-cut1':'Buchholz -1',
+  'sonneborn-berger':'Sonneborn-Berger','wins':'Vittorie','direct':'Scontro diretto',
+  'rating':'Rating medio avversari'
+};
+
+// ===================================================================
+// NAVIGATION
+// ===================================================================
+function navigate(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const el = document.getElementById('page-'+page);
+  if(el) el.classList.add('active');
+  const navEl = document.querySelector(`[onclick="navigate('${page}')"]`);
+  if(navEl) navEl.classList.add('active');
+  if(page==='dashboard') renderDashboard();
+  if(page==='giocatori') renderPlayers();
+  if(page==='turni') renderPairings();
+  if(page==='risultati') renderResults();
+  if(page==='classifica') renderStandings();
+  if(page==='report') renderReport();
+  if(page==='impostazioni') renderSettings();
+  updateTopbar();
+}
+
+function switchTab(el,showId,group){
+  document.querySelectorAll(`#page-classifica .tab`).forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('standings-tab').style.display='none';
+  document.getElementById('crosstable-tab').style.display='none';
+  document.getElementById(showId).style.display='block';
+  if(showId==='crosstable-tab') renderCrosstable();
+}
+
+function updateTopbar(){
+  document.getElementById('topbar-title').textContent = T.name||'Torneo';
+  document.getElementById('chip-round-n').textContent = T.currentRound||'—';
+  document.getElementById('chip-players-n').textContent = activePlayers().length;
+  const r = currentRoundData();
+  if(r){
+    const done = r.pairings.filter(p=>p.result).length;
+    document.getElementById('chip-status-t').textContent = `${done}/${r.pairings.length} risultati`;
+  } else {
+    document.getElementById('chip-status-t').textContent = T.currentRound===0?'Non iniziato':'—';
+  }
+}
+
+// ===================================================================
+// PLAYER HELPERS
+// ===================================================================
+function activePlayers(){ return T.players.filter(p => p.status === 'active'); }
+function getPlayer(id){ return T.players.find(p => p.id === id); }
+function playerDisplayName(p){ return p ? `${p.surname} ${p.name}` : '—'; }
+function playerElo(p){
+  if(!p) return 0;
+  if(T.settings.groupSort === 'elo-fide') return p.eloFide || p.eloIta || 0;
+  return p.eloIta || p.eloFide || 0;
+}
+
+// ===================================================================
+// SCORE / POINTS CALCULATION
+// ===================================================================
+function computePoints(playerId){
+  let pts = 0;
+  for(const rd of T.rounds_data){
+    for(const pair of rd.pairings){
+      // BYE: whiteId === null, blackId === player
+      if(pair.whiteId === null && pair.blackId === playerId){
+        if(pair.result === 'bye') pts += parseFloat(T.settings.byePoints) || 1;
+      } else if(pair.whiteId === playerId){
+        if(pair.result === '1-0' || pair.result === 'ff-w') pts += 1;
+        else if(pair.result === '1/2') pts += 0.5;
+      } else if(pair.blackId === playerId){
+        if(pair.result === '0-1' || pair.result === 'ff-b') pts += 1;
+        else if(pair.result === '1/2') pts += 0.5;
+      }
+    }
+  }
+  return pts;
+}
+
+function computeAllPoints(){
+  const map = {};
+  for(const p of T.players) map[p.id] = computePoints(p.id);
+  return map;
+}
+
+// Returns all opponent IDs a player has faced (regardless of whether result is entered).
+// We intentionally include ALL pairings from confirmed rounds and open rounds,
+// because the pairing already happened — we must not re-pair them.
+function getOpponents(playerId){
+  const opp = [];
+  for(const rd of T.rounds_data){
+    for(const pair of rd.pairings){
+      if(pair.whiteId === null) continue; // bye, no opponent
+      if(pair.whiteId === playerId && pair.blackId !== null) opp.push(pair.blackId);
+      else if(pair.blackId === playerId && pair.whiteId !== null) opp.push(pair.whiteId);
+    }
+  }
+  return opp;
+}
+
+// Color history: array of 'W', 'B', or 'bye' for each round in T.rounds_data
+function getColorHistory(playerId){
+  const hist = [];
+  for(const rd of T.rounds_data){
+    let found = false;
+    for(const pair of rd.pairings){
+      if(pair.whiteId === null && pair.blackId === playerId){ hist.push('bye'); found = true; break; }
+      if(pair.whiteId === playerId){ hist.push('W'); found = true; break; }
+      if(pair.blackId === playerId){ hist.push('B'); found = true; break; }
+    }
+    if(!found) hist.push('—');
+  }
+  return hist;
+}
+
+// Last actual color played (ignoring bye)
+function getLastColor(playerId){
+  for(let i = T.rounds_data.length - 1; i >= 0; i--){
+    for(const pair of T.rounds_data[i].pairings){
+      if(pair.whiteId === null) continue;
+      if(pair.whiteId === playerId) return 'W';
+      if(pair.blackId === playerId) return 'B';
+    }
+  }
+  return null;
+}
+
+// Color balance: positive = more whites played, negative = more blacks played
+function getColorBalance(playerId){
+  let bal = 0;
+  for(const rd of T.rounds_data){
+    for(const pair of rd.pairings){
+      if(pair.whiteId === null) continue;
+      if(pair.whiteId === playerId) bal++;
+      else if(pair.blackId === playerId) bal--;
+    }
+  }
+  return bal;
+}
+
+// How many consecutive games the player has played with the same color (last color)
+function getConsecutiveSameColor(playerId){
+  // Build color sequence excluding byes
+  const hist = getColorHistory(playerId).filter(c => c === 'W' || c === 'B');
+  if(hist.length === 0) return { color: null, count: 0 };
+  const color = hist[hist.length - 1];
+  let count = 0;
+  for(let i = hist.length - 1; i >= 0; i--){
+    if(hist[i] === color) count++;
+    else break;
+  }
+  return { color, count };
+}
+
+function hadBye(playerId){
+  return T.rounds_data.some(rd =>
+    rd.pairings.some(p => p.whiteId === null && p.blackId === playerId)
+  );
+}
+
+// ===================================================================
+// TIE-BREAK ENGINE
+// ===================================================================
+function computeBuchholz(playerId, cut = 0){
+  const pts = computeAllPoints();
+  const opps = getOpponents(playerId);
+  // Each opponent counted once even if played multiple times (shouldn't happen)
+  let scores = opps.map(id => pts[id] || 0).sort((a, b) => a - b);
+  // cut = number of lowest scores to remove (Buchholz Cut 1 removes the lowest)
+  for(let i = 0; i < cut && scores.length > 0; i++) scores.shift();
+  return scores.reduce((a, b) => a + b, 0);
+}
+
+function computeSonnenbornBerger(playerId){
+  const pts = computeAllPoints();
+  let sb = 0;
+  for(const rd of T.rounds_data){
+    for(const pair of rd.pairings){
+      if(pair.whiteId === null) continue; // bye
+      if(pair.whiteId === playerId && pair.blackId){
+        if(pair.result === '1-0' || pair.result === 'ff-w') sb += pts[pair.blackId] || 0;
+        else if(pair.result === '1/2') sb += (pts[pair.blackId] || 0) * 0.5;
+      } else if(pair.blackId === playerId && pair.whiteId){
+        if(pair.result === '0-1' || pair.result === 'ff-b') sb += pts[pair.whiteId] || 0;
+        else if(pair.result === '1/2') sb += (pts[pair.whiteId] || 0) * 0.5;
+      }
+    }
+  }
+  return sb;
+}
+
+function computeWins(playerId){
+  let w = 0;
+  for(const rd of T.rounds_data){
+    for(const pair of rd.pairings){
+      if((pair.whiteId === playerId && (pair.result === '1-0' || pair.result === 'ff-w')) ||
+         (pair.blackId === playerId && (pair.result === '0-1' || pair.result === 'ff-b'))) w++;
+    }
+  }
+  return w;
+}
+
+function computeStandings(){
+  const pts = computeAllPoints();
+  const rows = T.players.map(p => ({
+    player: p,
+    points: pts[p.id] || 0,
+    buchholz: computeBuchholz(p.id, 0),
+    buchholzCut1: computeBuchholz(p.id, 1),
+    sb: computeSonnenbornBerger(p.id),
+    wins: computeWins(p.id),
+    opps: getOpponents(p.id),
+    colorHist: getColorHistory(p.id)
+  }));
+  const tbs = T.settings.tiebreaks;
+  rows.sort((a, b) => {
+    for(const tb of tbs){
+      let av = 0, bv = 0;
+      if(tb === 'points'){ av = a.points; bv = b.points; }
+      else if(tb === 'buchholz'){ av = a.buchholz; bv = b.buchholz; }
+      else if(tb === 'buchholz-cut1'){ av = a.buchholzCut1; bv = b.buchholzCut1; }
+      else if(tb === 'sonneborn-berger'){ av = a.sb; bv = b.sb; }
+      else if(tb === 'wins'){ av = a.wins; bv = b.wins; }
+      else if(tb === 'rating'){ av = playerElo(a.player); bv = playerElo(b.player); }
+      if(bv - av !== 0) return bv - av;
+    }
+    return playerElo(b.player) - playerElo(a.player);
+  });
+  return rows;
+}
+
+// ===================================================================
+// ITALIAN-SWISS PAIRING ENGINE
+// ===================================================================
+//
+// Algorithm (FSI Italian-Swiss):
+//
+// 1. Take all ACTIVE players. Sort by score DESC, then Elo DESC → ranked list.
+// 2. If odd number: select bye player (lowest score, no previous bye, lowest Elo).
+//    Remove bye player from pairing pool.
+// 3. Divide remaining players into SCORE GROUPS (same points).
+//    Within each group, order by Elo DESC.
+// 4. Process groups top-down. Carry downfloaters from the previous group into
+//    the current group (placed BEFORE the group's own players, so once split
+//    they land in S1 and pair against the group's own S2 players).
+// 5. For each group pool: split pool into S1 (top half) and S2 (bottom half).
+//    S1[i] is paired against S2[i] — top of S1 vs top of S2.
+// 6. If pool has odd size: the last player in S2 becomes a downfloater to the
+//    next group. (After splitting S1 = pool[0..half-1], S2 = pool[half..end-1],
+//    remove last element of S2 as floater.)
+// 7. Check each proposed pair for: (a) no previous encounter, (b) color rules.
+//    If invalid: try transpositions of S2 (swap adjacent elements, then non-adjacent).
+//    If still no valid pairing found: accept best available and warn the arbiter.
+// 8. Color assignment:
+//    a. If a player has played ≥ maxSameColor consecutive same color → they MUST
+//       receive the other color (absolute constraint). If both need the same color:
+//       flag as conflict, give higher-ranked player their preference.
+//    b. Otherwise: give the color to whoever has played it LESS (balance-based).
+//       Tie in balance → give to whoever last played the OTHER color (alternation).
+//       Still tied → higher-ranked player gets White.
+// 9. Assign board numbers 1..N to real games (sorted by score of White player).
+//
+// ===================================================================
+
+function generatePairings(roundNumber){
+  const warnings = [];
+  const active = activePlayers(); // already filtered by status === 'active'
+  if(active.length < 2){
+    return { pairings: [], warnings: ['Troppo pochi giocatori attivi (minimo 2).'] };
+  }
+
+  if(T.settings.system === 'round-robin'){
+    return generateRoundRobinPairings(roundNumber);
+  }
+
+  const pts = computeAllPoints();
+
+  // --- Step 1: sort all active players by score DESC, Elo DESC ---
+  // This single ordering IS the score-group structure: players with equal score
+  // are contiguous, so "nearest neighbour" pairing attempts (below) naturally
+  // try same-group opponents first and only reach into adjacent groups
+  // (i.e. float) when the group itself has no valid internal solution.
+  const sorted = [...active].sort((a, b) => {
+    const dp = (pts[b.id] || 0) - (pts[a.id] || 0);
+    if(dp !== 0) return dp;
+    return playerElo(b) - playerElo(a);
+  });
+
+  // --- Step 2: bye selection (if odd number of players) ---
+  let byePlayer = null;
+  let pool = [...sorted];
+  if(pool.length % 2 === 1){
+    byePlayer = selectByePlayer(pool, pts, warnings);
+    pool = pool.filter(p => p.id !== byePlayer.id);
+  }
+
+  // --- Step 3: pair everybody else with full backtracking ---
+  // Pass 1: try to find a complete pairing with NO rematches at all.
+  // Only if that's truly impossible do we allow forced rematches (pass 2),
+  // and only report failure if even that has no solution.
+  let matchResult = backtrackPairs(pool, false);
+  let forcedRematch = false;
+  if(!matchResult.solution){
+    matchResult = backtrackPairs(pool, true);
+    forcedRematch = true;
+  }
+
+  let pairings = [];
+  if(matchResult.solution){
+    if(forcedRematch){
+      warnings.push(`⚠️ Non è stato possibile evitare tutte le rivincite in questo turno: uno o più accoppiamenti ripetono un incontro già giocato. Controlla e correggi con "Modifica Abbinamenti" se necessario.`);
+    }
+    // --- Step 4: colors assigned only now, AFTER the pairing itself is final ---
+    for(const [p1, p2] of matchResult.solution){
+      const ca = assignColors(p1, p2, roundNumber);
+      pairings.push({ board: 0, whiteId: ca.white, blackId: ca.black, result: null, manual: false, _colorForced: ca.forced });
+    }
+    const colorIssues = pairings.filter(p => p._colorForced);
+    if(colorIssues.length > 0 && T.settings.warnColor){
+      warnings.push(`Conflitto colori non risolvibile in ${colorIssues.length} partita/e — colore assegnato per rango.`);
+    }
+  } else {
+    // Truly exhausted every possibility (can only happen in pathological/tiny
+    // pools). Leave everyone unpaired and tell the arbiter clearly, rather than
+    // silently producing something wrong — manual editing can resolve it.
+    warnings.push(`❌ Non è stato possibile generare un accoppiamento valido per ${pool.length} giocatori dopo aver esplorato tutte le combinazioni possibili. Usa "Modifica Abbinamenti" per completare il turno a mano.`);
+  }
+
+  // --- Step 5: add bye row and assign board numbers ---
+  if(byePlayer){
+    pairings.push({ board: 0, whiteId: null, blackId: byePlayer.id, result: 'bye', manual: false });
+  }
+
+  // Number boards: real games first, sorted by White player's score DESC
+  const realGames = pairings.filter(p => p.whiteId !== null);
+  const byeGames  = pairings.filter(p => p.whiteId === null);
+  realGames.sort((a, b) => (pts[b.whiteId] || 0) - (pts[a.whiteId] || 0));
+  realGames.forEach((p, i) => { p.board = i + 1; });
+  byeGames.forEach((p, i) => { p.board = realGames.length + i + 1; });
+
+  return { pairings: [...realGames, ...byeGames], warnings };
+}
+
+// ===================================================================
+// GIRONE ALL'ITALIANA (round-robin) — metodo del cerchio
+// ===================================================================
+// A differenza dello Swiss, qui l'intero calendario si calcola in un
+// colpo solo (non dipende dai risultati) e resta fisso per tutto il
+// torneo. Lo calcoliamo la prima volta che si genera il turno 1 e lo
+// "congeliamo" (T.rrSchedule / T.rrScheduleIds): i turni successivi
+// leggono semplicemente la riga già calcolata per quel numero di turno.
+//
+// Se l'elenco giocatori attivi cambia dopo che il calendario è stato
+// congelato, lo segnaliamo con un avviso ma continuiamo a usare il
+// calendario originale — modificarlo a metà torneo romperebbe la
+// struttura round-robin (ogni coppia deve incontrarsi esattamente una
+// volta). L'arbitro può comunque correggere un singolo turno con
+// "Modifica Abbinamenti".
+
+function generateRoundRobinPairings(roundNumber){
+  const warnings = [];
+  const active = activePlayers();
+
+  // Turno 1 (o sua rigenerazione): ricalcola sempre il calendario da zero
+  // in base agli iscritti attivi in questo momento.
+  if(roundNumber === 1){
+    const ids = active.map(p => p.id);
+    T.rrSchedule = generateRoundRobinSchedule(ids);
+    T.rrScheduleIds = [...ids];
+    T.rounds = T.rrSchedule.length;
+  }
+
+  if(!T.rrSchedule || T.rrScheduleIds.length === 0){
+    warnings.push('❌ Calendario del girone non ancora generato: genera prima il Turno 1.');
+    return { pairings: [], warnings };
+  }
+
+  if(roundNumber > T.rrSchedule.length){
+    warnings.push(`❌ Il girone all'italiana con questi giocatori prevede solo ${T.rrSchedule.length} turni.`);
+    return { pairings: [], warnings };
+  }
+
+  // Avviso (non bloccante) se l'elenco attivo è cambiato rispetto a quando
+  // il calendario è stato congelato — il calendario resta quello originale.
+  const currentIds = new Set(active.map(p => p.id));
+  const frozenIds = new Set(T.rrScheduleIds);
+  const added = [...currentIds].filter(id => !frozenIds.has(id));
+  const removed = [...frozenIds].filter(id => !currentIds.has(id));
+  if(added.length || removed.length){
+    warnings.push(
+      `⚠️ L'elenco giocatori è cambiato dopo la generazione del calendario del girone: ` +
+      (added.length ? `${added.length} nuovo/i giocatore/i non è/sono nel calendario originale. ` : '') +
+      (removed.length ? `${removed.length} giocatore/i del calendario originale non è/sono più attivo/i. ` : '') +
+      `Il calendario resta quello generato al Turno 1 — usa "Modifica Abbinamenti" per correggere singoli tavoli se necessario.`
+    );
+  }
+
+  const roundData = T.rrSchedule[roundNumber - 1];
+  const pairings = [];
+  for(const p of roundData){
+    if(p.byeId !== undefined){
+      pairings.push({ board: 0, whiteId: null, blackId: p.byeId, result: 'bye', manual: false });
+    } else {
+      pairings.push({ board: 0, whiteId: p.whiteId, blackId: p.blackId, result: null, manual: false });
+    }
+  }
+
+  // Numerazione tavoli: manteniamo l'ordine naturale del calendario (non
+  // riordinato per punteggio come nello Swiss) — è la convenzione standard
+  // dei tabelloni a girone, dove i numeri di tavolo restano riconoscibili
+  // turno dopo turno.
+  const realGames = pairings.filter(p => p.whiteId !== null);
+  const byeGames  = pairings.filter(p => p.whiteId === null);
+  realGames.forEach((p, i) => { p.board = i + 1; });
+  byeGames.forEach((p, i) => { p.board = realGames.length + i + 1; });
+
+  return { pairings: [...realGames, ...byeGames], warnings };
+}
+
+function generateRoundRobinSchedule(playerIds){
+  const n = playerIds.length;
+  const hasBye = n % 2 === 1;
+  const arr = hasBye ? [...playerIds, null] : [...playerIds];
+  const m = arr.length;
+  const rounds = m - 1;
+
+  // Convenzione ufficiale delle tabelle di Berger: l'ULTIMO giocatore resta
+  // fisso (pivot), tutti gli altri ruotano attorno a lui. Verificato che
+  // questa costruzione riproduce esattamente le tabelle Berger pubblicate
+  // (per N=4 turno per turno identico; per N=8 stesso identico insieme di
+  // turni, solo in un ordine di generazione diverso).
+  const fixed = arr[m - 1];
+  let rotating = arr.slice(0, -1);
+  const rawSchedule = [];
+
+  for(let r = 0; r < rounds; r++){
+    const roundPairs = [{ a: fixed, b: rotating[0] }];
+    const rest = rotating.slice(1);
+    for(let i = 0; i < rest.length / 2; i++){
+      roundPairs.push({ a: rest[i], b: rest[rest.length - 1 - i] });
+    }
+    rawSchedule.push(roundPairs.map(p => {
+      if(p.a === null || p.b === null){
+        return { byeId: p.a === null ? p.b : p.a };
+      }
+      return p;
+    }));
+    const rot2 = rotating.slice();
+    const last = rot2.pop();
+    rot2.unshift(last);
+    rotating = rot2;
+  }
+
+  // Bilanciamento colori "greedy": turno dopo turno, chi ha il conteggio
+  // (bianche - nere) più basso finora riceve il bianco in questa partita.
+  // A parità, un toggle alterna la priorità per non favorire sempre lo
+  // stesso lato della coppia. Garantisce uno squilibrio finale minimo
+  // (tipicamente 0-2 partite su tutta la lunghezza del torneo).
+  const balance = {};
+  playerIds.forEach(id => balance[id] = 0);
+  let tieToggle = false;
+
+  return rawSchedule.map(round => round.map(p => {
+    if(p.byeId !== undefined) return p;
+    const { a, b } = p;
+    let white, black;
+    if(balance[a] < balance[b]){ white = a; black = b; }
+    else if(balance[b] < balance[a]){ white = b; black = a; }
+    else {
+      tieToggle = !tieToggle;
+      if(tieToggle){ white = a; black = b; } else { white = b; black = a; }
+    }
+    balance[white]++; balance[black]--;
+    return { whiteId: white, blackId: black };
+  }));
+}
+
+// ---- Bye selection ----
+function selectByePlayer(players, pts, warnings){
+  // Prefer players who have NOT yet received a bye
+  const noBye = players.filter(p => !hadBye(p.id));
+  const pool  = noBye.length > 0 ? noBye : players;
+  if(noBye.length === 0)
+    warnings.push('Tutti i giocatori hanno già avuto un bye — verrà assegnato nuovamente.');
+
+  // Among eligible: lowest score first, then lowest Elo
+  const sorted = [...pool].sort((a, b) => {
+    const dp = (pts[a.id] || 0) - (pts[b.id] || 0);
+    if(dp !== 0) return dp;
+    return playerElo(a) - playerElo(b);
+  });
+  return sorted[0];
+}
+
+// ---- Full backtracking pairing search ----
+// `players` must already be in priority order (score DESC, then Elo DESC).
+// Repeatedly takes the highest-priority unpaired player and tries opponents
+// nearest to it in that order first (same score group before floating to the
+// next one). If a choice leads to a dead end further down the list, it
+// backtracks and tries the next candidate — exactly the "try, and if it
+// doesn't work change opponent, and if that eventually fails go back and
+// change again" process. Only returns solution:null once every combination
+// has been exhausted.
+//
+// A safety step cap prevents pathological worst cases (extremely unlikely in
+// real tournaments) from freezing the browser; if hit, it's treated the same
+// as "no solution found" for that pass.
+function backtrackPairs(players, allowRematch){
+  const n = players.length;
+  if(n === 0) return { solution: [] };
+
+  const used = new Array(n).fill(false);
+  const pairs = [];
+  const MAX_STEPS = 400000;
+  let steps = 0;
+  let aborted = false;
+
+  function candidatesFor(idx){
+    const cands = [];
+    for(let j = 0; j < n; j++){
+      if(j === idx || used[j]) continue;
+      cands.push(j);
+    }
+    // Nearest neighbours in the priority-sorted list first: this tries
+    // same-score-group opponents before floating into adjacent groups.
+    cands.sort((a, b) => Math.abs(a - idx) - Math.abs(b - idx));
+    return cands;
+  }
+
+  function solve(){
+    if(aborted) return false;
+    if(++steps > MAX_STEPS){ aborted = true; return false; }
+
+    let idx = -1;
+    for(let i = 0; i < n; i++){ if(!used[i]){ idx = i; break; } }
+    if(idx === -1) return true; // everyone paired
+
+    const p = players[idx];
+    used[idx] = true;
+    for(const j of candidatesFor(idx)){
+      const q = players[j];
+      if(!allowRematch && getOpponents(p.id).includes(q.id)) continue;
+      used[j] = true;
+      pairs.push([p, q]);
+      if(solve()) return true;
+      pairs.pop();
+      used[j] = false;
+    }
+    used[idx] = false;
+    return false;
+  }
+
+  const ok = solve();
+  return { solution: ok ? pairs : null };
+}
+
+// ---- Color assignment ----
+//
+// Priority (highest to lowest):
+// 1. ABSOLUTE: if player has played ≥ maxSameColor consecutive same color → MUST switch.
+//    If BOTH need the same color → conflict, higher-ranked (p1, from S1) wins.
+// 2. BALANCE: player with FEWER whites (lower balance) gets White.
+//    (balance = whites played − blacks played; negative → needs White)
+// 3. ALTERNATION: player who last played Black gets White now.
+// 4. RANK: S1 player (p1, higher rank) gets White.
+//
+function assignColors(p1, p2, roundNumber){
+  const bal1  = getColorBalance(p1.id); // >0 = more whites, <0 = more blacks
+  const bal2  = getColorBalance(p2.id);
+  const cons1 = getConsecutiveSameColor(p1.id);
+  const cons2 = getConsecutiveSameColor(p2.id);
+  const max   = T.settings.maxSameColor;
+
+  // Derive absolute requirements
+  const p1MustWhite = cons1.color === 'B' && cons1.count >= max; // played ≥ max blacks in a row
+  const p1MustBlack = cons1.color === 'W' && cons1.count >= max; // played ≥ max whites in a row
+  const p2MustWhite = cons2.color === 'B' && cons2.count >= max;
+  const p2MustBlack = cons2.color === 'W' && cons2.count >= max;
+
+  // Priority 1: absolute constraints
+  if(p1MustWhite || p2MustBlack){
+    if(p2MustWhite || p1MustBlack){
+      // Both need opposite colors that happen to be the same → conflict
+      // p1 (higher rank) wins
+      return { white: p1.id, black: p2.id, forced: true };
+    }
+    return { white: p1.id, black: p2.id, forced: false };
+  }
+  if(p1MustBlack || p2MustWhite){
+    if(p2MustBlack || p1MustWhite){
+      // Conflict → p1 wins (gets black since p1MustBlack)
+      return { white: p2.id, black: p1.id, forced: true };
+    }
+    return { white: p2.id, black: p1.id, forced: false };
+  }
+
+  // Priority 2: balance (the player who has played LESS white gets White)
+  // bal1 < bal2 → p1 has played fewer whites → p1 should get White
+  if(bal1 < bal2) return { white: p1.id, black: p2.id, forced: false };
+  if(bal2 < bal1) return { white: p2.id, black: p1.id, forced: false };
+
+  // Priority 3: alternation (whoever last played Black gets White now)
+  const last1 = getLastColor(p1.id);
+  const last2 = getLastColor(p2.id);
+  if(last1 === 'B' && last2 !== 'B') return { white: p1.id, black: p2.id, forced: false };
+  if(last2 === 'B' && last1 !== 'B') return { white: p2.id, black: p1.id, forced: false };
+
+  // Priority 4: higher-ranked (S1) player gets White
+  return { white: p1.id, black: p2.id, forced: false };
+}
+
+// ===================================================================
+// ROUND MANAGEMENT
+// ===================================================================
+function currentRoundData(){
+  if(T.currentRound===0) return null;
+  return T.rounds_data.find(r=>r.number===T.currentRound)||null;
+}
+
+function generateRound(){
+  // Determine which round to generate:
+  // - If the current round exists and is NOT confirmed → offer to regenerate it
+  // - If the current round is confirmed (or no rounds yet) → generate the next one
+  const currentRd = T.rounds_data.find(r => r.number === T.currentRound);
+  let rn;
+  if(!currentRd || currentRd.status === 'confirmed'){
+    // Advance to the next round
+    rn = T.currentRound + 1;
+  } else {
+    // Current round exists but is open → regenerate it
+    rn = T.currentRound;
+  }
+
+  if(rn > T.rounds){
+    showAlert('Numero massimo di turni raggiunto (' + T.rounds + ').', 'err'); return;
+  }
+  if(rn < 1) rn = 1;
+
+  const existing = T.rounds_data.find(r => r.number === rn);
+  if(existing && existing.status === 'confirmed'){
+    showAlert('Il turno ' + rn + ' è già confermato e non può essere rigenerato.', 'err'); return;
+  }
+  if(existing){
+    confirm2(`Il turno ${rn} ha già degli accoppiamenti. Rigenerare?`, () => { doGenerateRound(rn); });
+    return;
+  }
+  doGenerateRound(rn);
+}
+
+function doGenerateRound(rn){
+  if(activePlayers().length < 2){
+    showAlert('Servono almeno 2 giocatori attivi.', 'err'); return;
+  }
+  const { pairings, warnings } = generatePairings(rn);
+  if(pairings.length === 0 && warnings.length > 0){
+    showAlert(warnings[0], 'err'); return;
+  }
+  // Remove existing round data for this number (regeneration)
+  T.rounds_data = T.rounds_data.filter(r => r.number !== rn);
+  T.rounds_data.push({ number: rn, status: 'open', pairings });
+  T.rounds_data.sort((a, b) => a.number - b.number);
+  // Advance currentRound to the new round number
+  if(rn > T.currentRound) T.currentRound = rn;
+  viewingRound = rn;
+  viewingResultsRound = rn;
+  saveLocal();
+  navigate('turni');
+  if(warnings.length > 0){
+    document.getElementById('modal-warnings-body').innerHTML =
+      warnings.map(w => `<div class="alert alert-warn">⚠️ ${w}</div>`).join('');
+    openModal('modal-warnings');
+  } else {
+    showAlert(`Turno ${rn} generato: ${pairings.filter(p => p.whiteId !== null).length} partite.`, 'ok');
+  }
+}
+
+function confirmRound(rn){
+  const rd = T.rounds_data.find(r=>r.number===rn);
+  if(!rd) return;
+  const missing = rd.pairings.filter(p=>p.result===null&&p.whiteId!==null);
+  if(missing.length>0){
+    confirm2(`Ci sono ${missing.length} risultati mancanti. Confermare comunque?`,()=>{
+      rd.status='confirmed';
+      saveLocal();renderPairings();renderResults();updateTopbar();
+    });
+    return;
+  }
+  rd.status='confirmed';
+  saveLocal();renderPairings();renderResults();updateTopbar();
+  showAlert(`Turno ${rn} confermato!`,'ok');
+}
+
+function reopenRound(rn){
+  if(!T.settings.lockRounds){
+    const rd=T.rounds_data.find(r=>r.number===rn);
+    if(rd){rd.status='open';saveLocal();renderPairings();}
+    return;
+  }
+  confirm2(`Riaprire il turno ${rn}? I risultati successivi potrebbero essere invalidati.`,()=>{
+    const rd=T.rounds_data.find(r=>r.number===rn);
+    if(rd){rd.status='open';saveLocal();renderPairings();}
+  });
+}
+
+function setResult(roundNum, board, result){
+  const rd = T.rounds_data.find(r=>r.number===roundNum);
+  if(!rd) return;
+  if(rd.status==='confirmed'&&T.settings.lockRounds){
+    showAlert('Turno confermato. Riaprire il turno per modificare.','err');return;
+  }
+  const pair = rd.pairings.find(p=>p.board===board);
+  if(!pair) return;
+  pair.result = pair.result===result ? null : result; // toggle
+  saveLocal();
+  renderResults();
+  renderPairings();
+  updateTopbar();
+}
+
+function swapColors(roundNum, board){
+  const rd=T.rounds_data.find(r=>r.number===roundNum);
+  if(!rd||rd.status==='confirmed') return;
+  const pair=rd.pairings.find(p=>p.board===board);
+  if(!pair||pair.whiteId===null) return;
+  [pair.whiteId,pair.blackId]=[pair.blackId,pair.whiteId];
+  pair.manual=true;
+  saveLocal();renderPairings();renderResults();
+}
+
+// ===================================================================
+// GESTIONE MANUALE ASSISTITA DEGLI ACCOPPIAMENTI
+// ===================================================================
+// Lets the arbiter freely reassign White/Black (or BYE) per board for an
+// open (non confirmed) round. Validates that every player who belonged to
+// the round still appears exactly once, and warns (without blocking) on
+// rematches. Renumbers boards by White's score on save and flags edited
+// pairings as manual.
+
+function openManualPairEditor(rn){
+  const rd = T.rounds_data.find(r => r.number === rn);
+  if(!rd){ return; }
+  if(rd.status === 'confirmed'){
+    showAlert('Il turno è confermato: riaprilo prima di modificare gli abbinamenti.', 'err');
+    return;
+  }
+  mpRound = rn;
+  mpRows = rd.pairings.map(p => ({
+    white: p.whiteId === null ? 'BYE' : String(p.whiteId),
+    black: p.blackId === null ? 'BYE' : String(p.blackId)
+  }));
+  document.getElementById('mp-round-num').textContent = rn;
+  renderManualEditor();
+  openModal('modal-manual-pair');
+}
+
+// Roster = every real player currently referenced anywhere in the working rows.
+function manualEditorRoster(){
+  const ids = new Set();
+  mpRows.forEach(r => {
+    if(r.white && r.white !== 'BYE') ids.add(r.white);
+    if(r.black && r.black !== 'BYE') ids.add(r.black);
+  });
+  return [...ids];
+}
+
+function manualPlayerOptions(selected){
+  const roster = manualEditorRoster();
+  let opts = `<option value="" ${selected === '' ? 'selected' : ''}>—</option>`;
+  opts += `<option value="BYE" ${selected === 'BYE' ? 'selected' : ''}>— BYE —</option>`;
+  const players = roster.map(id => getPlayer(Number(id))).filter(Boolean)
+    .sort((a, b) => playerDisplayName(a).localeCompare(playerDisplayName(b)));
+  for(const p of players){
+    opts += `<option value="${p.id}" ${selected === String(p.id) ? 'selected' : ''}>${playerDisplayName(p)}</option>`;
+  }
+  return opts;
+}
+
+function renderManualEditor(){
+  const tbody = document.getElementById('mp-tbody');
+  tbody.innerHTML = mpRows.map((r, i) => `
+    <tr>
+      <td><b>${i + 1}</b></td>
+      <td><select onchange="mpRows[${i}].white=this.value;renderManualEditor()">${manualPlayerOptions(r.white)}</select></td>
+      <td><select onchange="mpRows[${i}].black=this.value;renderManualEditor()">${manualPlayerOptions(r.black)}</select></td>
+      <td><button class="btn btn-ghost btn-xs" onclick="removeManualBoard(${i})" title="Rimuovi tavolo">✕</button></td>
+    </tr>`).join('');
+  updateManualIssues();
+}
+
+function addManualBoard(){
+  mpRows.push({ white: '', black: '' });
+  renderManualEditor();
+}
+
+function removeManualBoard(i){
+  mpRows.splice(i, 1);
+  renderManualEditor();
+}
+
+function updateManualIssues(){
+  const box = document.getElementById('mp-issues');
+  const issues = [];
+
+  // Duplicate assignment check
+  const counts = {};
+  mpRows.forEach(r => {
+    [r.white, r.black].forEach(v => { if(v && v !== 'BYE') counts[v] = (counts[v] || 0) + 1; });
+  });
+  const dup = Object.keys(counts).filter(id => counts[id] > 1).map(id => getPlayer(Number(id))).filter(Boolean);
+  if(dup.length){
+    issues.push(`⚠️ Giocatore/i assegnato/i più di una volta: ${dup.map(playerDisplayName).join(', ')}. Correggi prima di salvare.`);
+  }
+
+  // Soft warnings: rematch and color balance
+  mpRows.forEach((r, i) => {
+    if(r.white && r.black && r.white !== 'BYE' && r.black !== 'BYE'){
+      const wId = Number(r.white), bId = Number(r.black);
+      if(getOpponents(wId).includes(bId)){
+        issues.push(`ℹ️ Tavolo ${i + 1}: ${playerDisplayName(getPlayer(wId))} e ${playerDisplayName(getPlayer(bId))} si sono già affrontati.`);
+      }
+    }
+  });
+
+  box.innerHTML = issues.length
+    ? issues.map(w => `<div class="alert alert-warn" style="margin-bottom:6px">${w}</div>`).join('')
+    : '';
+}
+
+function saveManualPairings(){
+  const rd = T.rounds_data.find(r => r.number === mpRound);
+  if(!rd) return;
+
+  // Block save on duplicate assignments (integrity error, not just a warning)
+  const counts = {};
+  mpRows.forEach(r => {
+    [r.white, r.black].forEach(v => { if(v && v !== 'BYE') counts[v] = (counts[v] || 0) + 1; });
+  });
+  if(Object.values(counts).some(c => c > 1)){
+    showAlert('Impossibile salvare: alcuni giocatori sono assegnati più di una volta.', 'err');
+    return;
+  }
+
+  // Make sure nobody who belonged to the round has silently disappeared
+  const originalRoster = new Set();
+  rd.pairings.forEach(p => {
+    if(p.whiteId !== null) originalRoster.add(p.whiteId);
+    if(p.blackId !== null) originalRoster.add(p.blackId);
+  });
+  const newRoster = new Set(manualEditorRoster().map(Number));
+  const missing = [...originalRoster].filter(id => !newRoster.has(id)).map(id => getPlayer(id)).filter(Boolean);
+  if(missing.length){
+    showAlert(`Attenzione: ${missing.map(playerDisplayName).join(', ')} non ${missing.length > 1 ? 'compaiono' : 'compare'} più nel turno. Assegna un tavolo o un bye prima di salvare.`, 'err');
+    return;
+  }
+
+  // Build the new pairings
+  const newPairings = [];
+  for(const r of mpRows){
+    const hasWhite = r.white && r.white !== 'BYE';
+    const hasBlack = r.black && r.black !== 'BYE';
+    if(hasWhite && hasBlack){
+      newPairings.push({ board: 0, whiteId: Number(r.white), blackId: Number(r.black), result: null, manual: true });
+    } else if(hasBlack && !hasWhite){
+      newPairings.push({ board: 0, whiteId: null, blackId: Number(r.black), result: 'bye', manual: true });
+    } else if(hasWhite && !hasBlack){
+      newPairings.push({ board: 0, whiteId: null, blackId: Number(r.white), result: 'bye', manual: true });
+    }
+    // rows left fully empty/BYE-BYE are simply dropped
+  }
+
+  // Renumber boards: real games first (sorted by White's score), then byes
+  const pts = computeAllPoints();
+  const realGames = newPairings.filter(p => p.whiteId !== null);
+  const byeGames  = newPairings.filter(p => p.whiteId === null);
+  realGames.sort((a, b) => (pts[b.whiteId] || 0) - (pts[a.whiteId] || 0));
+  realGames.forEach((p, i) => { p.board = i + 1; });
+  byeGames.forEach((p, i) => { p.board = realGames.length + i + 1; });
+
+  rd.pairings = [...realGames, ...byeGames];
+  saveLocal();
+  closeModal('modal-manual-pair');
+  renderPairings(); renderResults(); updateTopbar();
+  showAlert('Abbinamenti modificati manualmente.', 'ok');
+}
+
+// ===================================================================
+// RENDER DASHBOARD
+// ===================================================================
+function renderDashboard(){
+  const active=activePlayers().length;
+  const rd=currentRoundData();
+  const done=rd?rd.pairings.filter(p=>p.result!==null).length:0;
+  const total=rd?rd.pairings.length:0;
+  const standings=computeStandings();
+
+  // Stats
+  document.getElementById('dash-stats').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Turno</div><div class="stat-value">${T.currentRound||0}<span style="font-size:14px;color:var(--text3)">/${T.rounds}</span></div><div class="stat-sub">${T.currentRound===0?'Non iniziato':rd&&rd.status==='confirmed'?'✅ Confermato':'In corso'}</div></div>
+    <div class="stat-card"><div class="stat-label">Giocatori</div><div class="stat-value">${active}</div><div class="stat-sub">${T.players.filter(p=>p.status==='withdrawn').length} ritirati</div></div>
+    <div class="stat-card"><div class="stat-label">Risultati</div><div class="stat-value">${done}<span style="font-size:14px;color:var(--text3)">/${total}</span></div><div class="stat-sub">${rd?`${total-done} mancanti`:'Nessun turno'}</div></div>
+    <div class="stat-card"><div class="stat-label">Leader</div><div class="stat-value" style="font-size:16px">${standings[0]?playerDisplayName(standings[0].player):'—'}</div><div class="stat-sub">${standings[0]?standings[0].points+' pts':''}</div></div>
+  `;
+
+  // Top 10
+  const top = standings.slice(0,10);
+  document.getElementById('dash-top10-body').innerHTML = top.map((s,i)=>`
+    <tr>
+      <td><b>${i+1}</b></td>
+      <td>${i===0?'🥇':i===1?'🥈':i===2?'🥉':''} ${playerDisplayName(s.player)}</td>
+      <td><b>${s.points}</b></td>
+      <td>${s.buchholz.toFixed(1)}</td>
+      <td>${s.sb.toFixed(1)}</td>
+    </tr>`).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--text3)">Nessun dato</td></tr>';
+
+  // Alerts
+  const alerts=[];
+  if(rd&&rd.status!=='confirmed'){
+    const miss=rd.pairings.filter(p=>p.result===null&&p.whiteId!==null).length;
+    if(miss>0) alerts.push(`<div class="alert alert-warn">⚠️ Turno ${T.currentRound}: ${miss} risultati mancanti</div>`);
+  }
+  if(T.players.length===0) alerts.push('<div class="alert alert-info">ℹ️ Aggiungi giocatori per iniziare il torneo</div>');
+  if(T.currentRound===0&&T.players.length>=2) alerts.push('<div class="alert alert-info">ℹ️ Usa "Genera Turno" per avviare il torneo</div>');
+  const pct=rd?Math.round(done/total*100):0;
+  if(rd&&pct<100&&rd.status==='open') alerts.push(`<div class="alert alert-info">⏳ Completamento turno: <b>${pct}%</b><div class="progress-bar" style="margin-top:6px"><div class="progress-fill" style="width:${pct}%"></div></div></div>`);
+  if(alerts.length===0) alerts.push('<div class="alert alert-ok">✅ Tutto in ordine</div>');
+  document.getElementById('dash-alerts').innerHTML=alerts.join('');
+}
+
+// ===================================================================
+// RENDER PLAYERS
+// ===================================================================
+function renderPlayers(){
+  const search=document.getElementById('player-search').value.toLowerCase();
+  const filterStatus=document.getElementById('player-filter-status').value;
+  const sort=document.getElementById('player-sort').value;
+  let players=[...T.players];
+  if(search) players=players.filter(p=>(p.surname+' '+p.name+' '+p.club).toLowerCase().includes(search));
+  if(filterStatus==='active') players=players.filter(p=>p.status==='active');
+  if(filterStatus==='withdrawn') players=players.filter(p=>p.status==='withdrawn');
+  if(sort==='elo') players.sort((a,b)=>playerElo(b)-playerElo(a));
+  else if(sort==='name') players.sort((a,b)=>a.surname.localeCompare(b.surname));
+  else players.sort((a,b)=>a.id-b.id);
+  document.getElementById('players-count-label').textContent=`${T.players.filter(p=>p.status==='active').length} attivi, ${T.players.length} totali`;
+  document.getElementById('players-body').innerHTML=players.map(p=>`
+    <tr>
+      <td style="color:var(--text3)">${p.id}</td>
+      <td><a href="#" onclick="showPlayerCard(${p.id})" style="font-weight:600;color:var(--text)">${p.surname} ${p.name}</a> ${p.title?`<span class="badge badge-blue">${p.title}</span>`:''}</td>
+      <td>${p.birth||'—'}</td>
+      <td>${p.club||'—'}</td>
+      <td><b>${p.eloIta||'NR'}</b></td>
+      <td>${p.eloFide||'NR'}</td>
+      <td>${p.category||'—'}</td>
+      <td>${p.membership||'—'}</td>
+      <td>${p.presence==='yes'?'<span class="badge badge-green">✓ Sì</span>':p.presence==='no'?'<span class="badge badge-red">✗ No</span>':'<span class="badge badge-gray">?</span>'}</td>
+      <td>${p.status==='active'?'<span class="badge badge-green">Attivo</span>':'<span class="badge badge-red">Ritirato</span>'}</td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-ghost btn-xs" onclick="openPlayerModal(${p.id})">✏️</button>
+        <button class="btn btn-ghost btn-xs" onclick="togglePlayerStatus(${p.id})">${p.status==='active'?'⛔':'✅'}</button>
+        <button class="btn btn-danger btn-xs" onclick="deletePlayer(${p.id})">🗑</button>
+      </td>
+    </tr>`).join('')||'<tr><td colspan="11" style="text-align:center;padding:30px;color:var(--text3)">Nessun giocatore. <a href="#" onclick="openPlayerModal()">Aggiungi il primo</a></td></tr>';
+}
+
+// ===================================================================
+// PLAYER MODAL
+// ===================================================================
+function openPlayerModal(id=null){
+  editingPlayerId=id;
+  document.getElementById('modal-player-title').textContent=id?'Modifica Giocatore':'Aggiungi Giocatore';
+  const p=id?getPlayer(id):{};
+  document.getElementById('p-surname').value=p.surname||'';
+  document.getElementById('p-name').value=p.name||'';
+  document.getElementById('p-birth').value=p.birth||'';
+  document.getElementById('p-membership').value=p.membership||'';
+  document.getElementById('p-category').value=p.category||'';
+  document.getElementById('p-club').value=p.club||'';
+  document.getElementById('p-city').value=p.city||'';
+  document.getElementById('p-elo-ita').value=p.eloIta||'';
+  document.getElementById('p-elo-fide').value=p.eloFide||'';
+  document.getElementById('p-title').value=p.title||'';
+  document.getElementById('p-email').value=p.email||'';
+  document.getElementById('p-phone').value=p.phone||'';
+  document.getElementById('p-presence').value=p.presence||'yes';
+  document.getElementById('p-status').value=p.status||'active';
+  document.getElementById('fsi-search').value='';
+  document.getElementById('fsi-search-results').classList.remove('open');
+  document.getElementById('fsi-search-hint').textContent='';
+  openModal('modal-player');
+}
+
+function savePlayer(){
+  const surname=document.getElementById('p-surname').value.trim();
+  const name=document.getElementById('p-name').value.trim();
+  if(!surname||!name){showAlert('Cognome e nome obbligatori.','err');return;}
+  const data={
+    surname,name,
+    birth:document.getElementById('p-birth').value,
+    membership:document.getElementById('p-membership').value.trim(),
+    category:document.getElementById('p-category').value.trim(),
+    club:document.getElementById('p-club').value.trim(),
+    city:document.getElementById('p-city').value.trim(),
+    eloIta:parseInt(document.getElementById('p-elo-ita').value)||0,
+    eloFide:parseInt(document.getElementById('p-elo-fide').value)||0,
+    title:document.getElementById('p-title').value,
+    email:document.getElementById('p-email').value.trim(),
+    phone:document.getElementById('p-phone').value.trim(),
+    presence:document.getElementById('p-presence').value,
+    status:document.getElementById('p-status').value
+  };
+  if(editingPlayerId){
+    const p=getPlayer(editingPlayerId);
+    if(p) Object.assign(p,data);
+  } else {
+    data.id=nextPlayerId++;
+    T.players.push(data);
+  }
+  closeModal('modal-player');
+  saveLocal();
+  renderPlayers();
+  renderDashboard();
+  updateTopbar();
+}
+
+// ===================================================================
+// LISTA ELO FSI — import, ricerca e autocompletamento
+// ===================================================================
+// Il file "elotesto.txt" pubblicato mensilmente da torneionline.com/elo_download.php
+// è un tracciato a larghezza fissa (71 caratteri per riga):
+//   [0:26]   Cognome Nome
+//   [26:28]  Provincia
+//   [29:32]  Categoria (NC, 1N, 2N, 3N, 1S, 2S, M, CM, FM, IM, GM, CF, WF, WI, WG)
+//   [32:47]  Elo Italia / K / partite / Elo FIDE (a token, whitespace-separated;
+//            se il primo numero è 0 l'Elo reale è il terzo token = Elo FIDE)
+//   [48:54]  Data di nascita GGMMAA
+//   [55:56]  Sesso (F se presente, altrimenti maschile)
+//   [57:63]  Data ultimo tesseramento GGMMAA
+//   [64:71]  Codice tessera FSI
+// Nota: questo file NON contiene la società/club — va inserita a mano.
+
+let FSI_DB = [];          // elenco in memoria: [{surname,name,prov,cat,eloIta,eloFide,birth,sex,membership}]
+let FSI_META = null;      // {count, importedAt, sourceName}
+
+function parseFSILine(line){
+  if(line.length < 60) return null;
+  const fullName = line.slice(0, 26).trim();
+  if(!fullName) return null;
+  const prov = line.slice(26, 28).trim();
+  const cat  = line.slice(29, 32).trim();
+  const mid  = line.slice(32, 47).trim().split(/\s+/).filter(Boolean);
+  let eloIta = 0, eloFide = 0;
+  if(mid.length >= 1){
+    const v0 = parseInt(mid[0], 10) || 0;
+    if(v0 > 0){
+      eloIta = v0;
+    } else if(mid.length >= 3){
+      eloFide = parseInt(mid[2], 10) || 0;
+    }
+  }
+  const birthRaw = line.slice(48, 54).trim();
+  const sex = line.slice(55, 56).trim();
+
+  // Il nome è "COGNOME Nome" o "COGNOME NOME": separiamo alla prima parola
+  // che non è interamente maiuscola (euristica valida sulla quasi totalità dei casi),
+  // altrimenti dividiamo a metà come fallback.
+  const words = fullName.split(' ').filter(Boolean);
+  let splitIdx = words.findIndex(w => w !== w.toUpperCase());
+  if(splitIdx === -1){
+    // tutto maiuscolo: non possiamo distinguere con certezza, assumiamo che
+    // l'ultima parola sia il nome (caso più comune per cognomi composti)
+    splitIdx = Math.max(1, words.length - 1);
+  }
+  const surname = words.slice(0, splitIdx).join(' ') || words[0] || fullName;
+  const name = words.slice(splitIdx).join(' ') || '';
+
+  return { surname, name, prov, cat, eloIta, eloFide, birth: birthRaw, sex, membership: line.slice(64,71).trim() };
+}
+
+function fsiBirthToISO(ddmmyy){
+  if(!ddmmyy || ddmmyy.length !== 6) return '';
+  const dd = ddmmyy.slice(0,2), mm = ddmmyy.slice(2,4), yy = parseInt(ddmmyy.slice(4,6),10);
+  if(dd === '00' || mm === '00') return '';
+  const currentYY = new Date().getFullYear() % 100;
+  const yyyy = yy <= currentYY ? 2000 + yy : 1900 + yy;
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+// Mappa categoria FSI -> titolo FIDE selezionabile nel form (solo dove ha senso)
+const FSI_TITLE_MAP = { CM:'CM', FM:'FM', IM:'IM', GM:'GM', WF:'WFM', CF:'WCM', WI:'WIM', WG:'WGM' };
+
+function importFSIList(file){
+  if(!file) return;
+  const statusEl = document.getElementById('fsi-import-status');
+  statusEl.textContent = 'Lettura del file in corso…';
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try{
+      const text = e.target.result;
+      const lines = text.split(/\r\n|\n/);
+      const db = [];
+      for(const line of lines){
+        const r = parseFSILine(line);
+        if(r) db.push(r);
+      }
+      if(db.length === 0){
+        statusEl.textContent = '⚠️ Nessun giocatore riconosciuto in questo file. Verifica che sia il file .txt corretto (non lo zip).';
+        return;
+      }
+      FSI_DB = db;
+      FSI_META = { count: db.length, importedAt: new Date().toISOString(), sourceName: file.name };
+      try{
+        const packed = db.map(p => [p.surname, p.name, p.prov, p.cat, p.eloIta, p.eloFide, p.birth, p.sex, p.membership]);
+        localStorage.setItem('torneo-scacchi-fsi-elo', JSON.stringify({ meta: FSI_META, packed }));
+      }catch(err){
+        statusEl.textContent = `Lista caricata in memoria (${db.length} giocatori) ma troppo grande per essere salvata permanentemente nel browser — andrà ricaricata alla prossima apertura.`;
+        updateFSIStatus(true);
+        return;
+      }
+      updateFSIStatus();
+    }catch(err){
+      statusEl.textContent = '❌ Errore nella lettura del file: ' + err.message;
+    }
+  };
+  reader.onerror = () => { statusEl.textContent = '❌ Errore nella lettura del file.'; };
+  reader.readAsText(file, 'ISO-8859-1');
+}
+
+function clearFSIList(){
+  FSI_DB = [];
+  FSI_META = null;
+  try{ localStorage.removeItem('torneo-scacchi-fsi-elo'); }catch(e){}
+  updateFSIStatus();
+}
+
+function loadFSIListFromStorage(){
+  try{
+    const raw = localStorage.getItem('torneo-scacchi-fsi-elo');
+    if(!raw) return;
+    const parsed = JSON.parse(raw);
+    FSI_META = parsed.meta || null;
+    FSI_DB = (parsed.packed || []).map(a => ({
+      surname: a[0], name: a[1], prov: a[2], cat: a[3],
+      eloIta: a[4], eloFide: a[5], birth: a[6], sex: a[7], membership: a[8]
+    }));
+  }catch(e){ FSI_DB = []; FSI_META = null; }
+}
+
+function updateFSIStatus(unsaved){
+  const statusEl = document.getElementById('fsi-import-status');
+  const clearBtn = document.getElementById('fsi-clear-btn');
+  if(!statusEl) return;
+  if(FSI_META && FSI_DB.length){
+    const d = new Date(FSI_META.importedAt);
+    statusEl.textContent = `✅ ${FSI_DB.length.toLocaleString('it-IT')} giocatori caricati da "${FSI_META.sourceName}" — importato il ${d.toLocaleDateString('it-IT')}.${unsaved ? ' (non salvato permanentemente)' : ''}`;
+    if(clearBtn) clearBtn.hidden = false;
+  } else {
+    statusEl.textContent = 'Nessuna lista caricata.';
+    if(clearBtn) clearBtn.hidden = true;
+  }
+}
+
+// ---- Ricerca / autocompletamento nel form giocatore ----
+function fsiSearchInput(){
+  const q = document.getElementById('fsi-search').value.trim().toLowerCase();
+  const box = document.getElementById('fsi-search-results');
+  const hint = document.getElementById('fsi-search-hint');
+  if(!FSI_DB.length){
+    box.classList.remove('open');
+    hint.textContent = 'Nessuna lista Elo FSI importata — vai su Impostazioni per caricarla.';
+    return;
+  }
+  hint.textContent = '';
+  if(q.length < 2){ box.classList.remove('open'); box.innerHTML=''; return; }
+
+  const terms = q.split(/\s+/).filter(Boolean);
+  const results = FSI_DB.filter(p => {
+    const full = (p.surname + ' ' + p.name).toLowerCase();
+    return terms.every(t => full.includes(t));
+  }).slice(0, 30);
+
+  if(results.length === 0){
+    box.innerHTML = '<div class="fsi-result-item" style="color:var(--text3)">Nessun risultato</div>';
+    box.classList.add('open');
+    return;
+  }
+
+  box.innerHTML = results.map((p, i) => {
+    const elo = p.eloIta || p.eloFide || 'NR';
+    const eloLabel = p.eloIta ? 'ITA' : (p.eloFide ? 'FIDE' : '');
+    return `<div class="fsi-result-item" onclick="fsiSelectResult(${i})">
+      <div class="fsi-result-name">${p.surname} ${p.name}</div>
+      <div class="fsi-result-meta">${p.prov || '—'} · ${p.cat || '—'} · Elo ${elo}${eloLabel ? ' ' + eloLabel : ''} · tessera ${p.membership || '—'}</div>
+    </div>`;
+  }).join('');
+  box._fsiResults = results;
+  box.classList.add('open');
+}
+
+function fsiSelectResult(i){
+  const box = document.getElementById('fsi-search-results');
+  const p = box._fsiResults && box._fsiResults[i];
+  if(!p) return;
+
+  document.getElementById('p-surname').value = p.surname;
+  document.getElementById('p-name').value = p.name;
+  if(p.eloIta) document.getElementById('p-elo-ita').value = p.eloIta;
+  if(p.eloFide) document.getElementById('p-elo-fide').value = p.eloFide;
+  if(p.cat) document.getElementById('p-category').value = p.cat;
+  if(p.membership) document.getElementById('p-membership').value = p.membership;
+  const iso = fsiBirthToISO(p.birth);
+  if(iso) document.getElementById('p-birth').value = iso;
+  if(FSI_TITLE_MAP[p.cat]) document.getElementById('p-title').value = FSI_TITLE_MAP[p.cat];
+
+  box.classList.remove('open');
+  document.getElementById('fsi-search').value = `${p.surname} ${p.name}`;
+  document.getElementById('fsi-search-hint').textContent = 'ℹ️ Società e Città non presenti in questa lista: inseriscile a mano se necessario.';
+}
+
+document.addEventListener('click', (e) => {
+  const wrap = document.getElementById('fsi-search-wrap');
+  const box = document.getElementById('fsi-search-results');
+  if(wrap && box && !wrap.contains(e.target)) box.classList.remove('open');
+});
+
+function deletePlayer(id){
+  confirm2('Eliminare questo giocatore? L\'operazione non è reversibile.',()=>{
+    T.players=T.players.filter(p=>p.id!==id);
+    saveLocal();renderPlayers();updateTopbar();
+  });
+}
+
+function togglePlayerStatus(id){
+  const p=getPlayer(id);
+  if(!p) return;
+  p.status=p.status==='active'?'withdrawn':'active';
+  saveLocal();renderPlayers();
+}
+
+function showPlayerCard(id){
+  const p=getPlayer(id);
+  if(!p) return;
+  const pts=computePoints(id);
+  const opps=getOpponents(id);
+  const colorHist=getColorHistory(id);
+  const rounds=T.rounds_data.map(rd=>{
+    const pair=rd.pairings.find(q=>q.whiteId===id||q.blackId===id);
+    if(!pair) return null;
+    const isBye=pair.whiteId===null;
+    const isWhite=pair.whiteId===id;
+    const opp=isBye?null:getPlayer(isWhite?pair.blackId:pair.whiteId);
+    const result=pair.result;
+    let pts_r=0;
+    if(result==='bye') pts_r=T.settings.byePoints;
+    else if(isWhite&&result==='1-0') pts_r=1;
+    else if(!isWhite&&result==='0-1') pts_r=1;
+    else if(result==='1/2') pts_r=0.5;
+    else if(isWhite&&result==='ff-w') pts_r=1;
+    else if(!isWhite&&result==='ff-b') pts_r=1;
+    return {rn:rd.number,opp,color:isBye?'bye':isWhite?'W':'B',result,pts_r};
+  }).filter(Boolean);
+  document.getElementById('pc-title').textContent=`${p.surname} ${p.name}${p.title?' ('+p.title+')':''}`;
+  document.getElementById('pc-body').innerHTML=`
+    <div class="grid-3" style="margin-bottom:14px">
+      <div class="stat-card"><div class="stat-label">Punti</div><div class="stat-value">${pts}</div></div>
+      <div class="stat-card"><div class="stat-label">Elo ITA</div><div class="stat-value">${p.eloIta||'NR'}</div></div>
+      <div class="stat-card"><div class="stat-label">Elo FIDE</div><div class="stat-value">${p.eloFide||'NR'}</div></div>
+    </div>
+    <div class="form-row" style="margin-bottom:10px">
+      <div><b>Società:</b> ${p.club||'—'}</div>
+      <div><b>Città:</b> ${p.city||'—'}</div>
+    </div>
+    <div class="form-row" style="margin-bottom:10px">
+      <div><b>Data nascita:</b> ${p.birth||'—'}</div>
+      <div><b>Tessera:</b> ${p.membership||'—'} &nbsp; <b>Cat.:</b> ${p.category||'—'}</div>
+    </div>
+    <div style="margin-bottom:10px"><b>Cronologia colori:</b> <span class="color-history">${colorHist.map(c=>c==='W'?'<span class="ch-w">B</span>':c==='B'?'<span class="ch-b">N</span>':c==='bye'?'<span class="ch-bye">BYE</span>':'<span>—</span>').join('')}</span></div>
+    <table>
+      <thead><tr><th>Turno</th><th>Avversario</th><th>Colore</th><th>Risultato</th><th>Punti</th></tr></thead>
+      <tbody>${rounds.map(r=>`<tr>
+        <td>${r.rn}</td>
+        <td>${r.opp?playerDisplayName(r.opp):'— BYE —'}</td>
+        <td>${r.color==='W'?'<span class="color-w"></span> Bianco':r.color==='B'?'<span class="color-b"></span> Nero':'BYE'}</td>
+        <td>${formatResult(r.result)}</td>
+        <td><b>${r.pts_r}</b></td>
+      </tr>`).join('')||'<tr><td colspan="5" style="color:var(--text3)">Nessuna partita ancora</td></tr>'}</tbody>
+    </table>
+  `;
+  openModal('modal-playercard');
+}
+
+// ===================================================================
+// RENDER PAIRINGS
+// ===================================================================
+function renderPairings(){
+  const tabs=document.getElementById('round-tabs');
+  const content=document.getElementById('pairings-content');
+  const actions=document.getElementById('pairings-actions');
+
+  tabs.innerHTML='';
+  for(let i=1;i<=T.rounds;i++){
+    const rd=T.rounds_data.find(r=>r.number===i);
+    const btn=document.createElement('div');
+    btn.className='round-tab'+(i===viewingRound?' active':rd&&rd.status==='confirmed'?' done':'');
+    btn.textContent=`Turno ${i}`;
+    if(rd&&rd.status==='confirmed') btn.title='Confermato';
+    btn.onclick=()=>{viewingRound=i;renderPairings()};
+    tabs.appendChild(btn);
+  }
+
+  // Auto-select: if no round is selected yet, default to T.currentRound
+  if(viewingRound === null && T.currentRound > 0) viewingRound = T.currentRound;
+
+  // Actions
+  actions.innerHTML='';
+  {
+    // Determine what "generate" would do
+    const currentRd = T.rounds_data.find(r => r.number === T.currentRound);
+    const nextRn = (!currentRd || currentRd.status === 'confirmed') ? T.currentRound + 1 : T.currentRound;
+    if(nextRn <= T.rounds && !(currentRd && currentRd.status === 'open' && viewingRound === T.currentRound)){
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-primary';
+      btn.innerHTML = `⚡ Genera Turno ${nextRn}`;
+      btn.onclick = generateRound;
+      actions.appendChild(btn);
+    }
+  }
+
+  if(!viewingRound||!T.rounds_data.find(r=>r.number===viewingRound)){
+    if(T.rounds_data.length===0){
+      content.innerHTML=`<div class="empty-state"><div class="es-icon">♟</div><h3>Nessun turno generato</h3><p>Premi "Genera Turno" per creare il primo abbinamento</p></div>`;
+    } else {
+      content.innerHTML=`<div class="card"><p style="color:var(--text3)">Seleziona un turno dalla barra sopra.</p></div>`;
+    }
+    return;
+  }
+
+  const rd=T.rounds_data.find(r=>r.number===viewingRound);
+  if(!rd){content.innerHTML='';return;}
+
+  // Action buttons
+  const actBtns=[];
+  if(rd.status==='open'){
+    actBtns.push(`<button class="btn btn-warning btn-sm" onclick="generateRound()">↺ Rigenera Turno</button>`);
+    actBtns.push(`<button class="btn btn-ghost btn-sm" onclick="openManualPairEditor(${viewingRound})">✎ Modifica Abbinamenti</button>`);
+    actBtns.push(`<button class="btn btn-success btn-sm" onclick="confirmRound(${viewingRound})">✅ Conferma Turno</button>`);
+  } else {
+    actBtns.push(`<button class="btn btn-ghost btn-sm" onclick="reopenRound(${viewingRound})">🔓 Riapri Turno</button>`);
+  }
+  actions.innerHTML=actBtns.join('');
+
+  const done=rd.pairings.filter(p=>p.result!==null).length;
+  const isConfirmed=rd.status==='confirmed';
+
+  let html=`<div class="card">
+    <div class="card-header">
+      <span class="card-title">Turno ${viewingRound} — ${rd.pairings.filter(p=>p.whiteId!==null).length} partite</span>
+      <span>${isConfirmed?'<span class="badge badge-green">✅ Confermato</span>':'<span class="badge badge-yellow">In corso</span>'} ${done}/${rd.pairings.length} risultati</span>
+    </div>
+    ${!isConfirmed?'<div class="alert alert-info" style="margin-bottom:14px">ℹ️ Puoi modificare i colori (⇄) o correggere i risultati. Conferma il turno quando tutti i risultati sono inseriti.</div>':''}
+    <div class="table-wrap"><table class="pairing-table">
+      <thead><tr><th>Tav.</th><th>Bianco</th><th>Pts</th><th></th><th>Nero</th><th>Pts</th><th>Risultato</th>${!isConfirmed?'<th>Colori</th>':''}</tr></thead>
+      <tbody>`;
+
+  const pts=computeAllPoints();
+  for(const pair of rd.pairings){
+    if(pair.whiteId===null){
+      // BYE row
+      const bplayer=getPlayer(pair.blackId);
+      html+=`<tr><td style="color:var(--text3)">—</td><td colspan="5" style="color:var(--text3);font-style:italic">— BYE — ${playerDisplayName(bplayer)}</td><td><span class="badge badge-blue">BYE</span></td>${!isConfirmed?'<td></td>':''}</tr>`;
+      continue;
+    }
+    const wp=getPlayer(pair.whiteId),bp=getPlayer(pair.blackId);
+    const r=pair.result;
+    const rBtns=isConfirmed?formatResult(r):`
+      <button class="result-btn ${r==='1-0'?'selected-1-0':''}" onclick="setResult(${viewingRound},${pair.board},'1-0')" title="Vince Bianco">1-0</button>
+      <button class="result-btn ${r==='0-1'?'selected-0-1':''}" onclick="setResult(${viewingRound},${pair.board},'0-1')" title="Vince Nero">0-1</button>
+      <button class="result-btn ${r==='1/2'?'selected-half':''}" onclick="setResult(${viewingRound},${pair.board},'1/2')" title="Patta">½-½</button>
+      <button class="result-btn ${r==='ff-w'?'selected-ff-w':''}" onclick="setResult(${viewingRound},${pair.board},'ff-w')" title="Forfait Nero — vince Bianco">+/-</button>
+      <button class="result-btn ${r==='ff-b'?'selected-ff-b':''}" onclick="setResult(${viewingRound},${pair.board},'ff-b')" title="Forfait Bianco — vince Nero">-/+</button>
+    `;
+    html+=`<tr>
+      <td><b>${pair.board}</b>${pair.manual?'<span title="Abbinamento manuale" style="color:var(--yellow);font-size:10px"> ✎</span>':''}</td>
+      <td><span class="color-w"></span> ${playerDisplayName(wp)}</td>
+      <td style="color:var(--text2)">${pts[pair.whiteId]||0}</td>
+      <td style="color:var(--text3);font-weight:600">vs</td>
+      <td><span class="color-b"></span> ${playerDisplayName(bp)}</td>
+      <td style="color:var(--text2)">${pts[pair.blackId]||0}</td>
+      <td style="white-space:nowrap">${rBtns}</td>
+      ${!isConfirmed?`<td><button class="btn btn-ghost btn-xs" onclick="swapColors(${viewingRound},${pair.board})" title="Scambia colori">⇄</button></td>`:''}
+    </tr>`;
+  }
+  html+=`</tbody></table></div></div>`;
+  content.innerHTML=html;
+}
+
+// ===================================================================
+// RENDER RESULTS
+// ===================================================================
+function renderResults(){
+  const tabs=document.getElementById('results-round-tabs');
+  const content=document.getElementById('results-content');
+  const actions=document.getElementById('results-actions');
+
+  tabs.innerHTML='';
+  for(const rd of T.rounds_data){
+    const btn=document.createElement('div');
+    btn.className='round-tab'+(rd.number===viewingResultsRound?' active':rd.status==='confirmed'?' done':'');
+    btn.textContent=`T${rd.number}`;
+    if(rd.status==='confirmed') btn.title='Confermato';
+    btn.onclick=()=>{viewingResultsRound=rd.number;renderResults()};
+    tabs.appendChild(btn);
+  }
+
+  if(!viewingResultsRound||!T.rounds_data.find(r=>r.number===viewingResultsRound)){
+    content.innerHTML=`<div class="empty-state"><div class="es-icon">✏️</div><h3>Nessun turno disponibile</h3><p>Genera prima un turno dagli accoppiamenti</p></div>`;
+    actions.innerHTML='';
+    return;
+  }
+
+  const rd=T.rounds_data.find(r=>r.number===viewingResultsRound);
+  if(!rd){return;}
+  const isConfirmed=rd.status==='confirmed';
+  actions.innerHTML=isConfirmed?`<button class="btn btn-ghost btn-sm" onclick="reopenRound(${viewingResultsRound})">🔓 Riapri</button>`:`<button class="btn btn-success btn-sm" onclick="confirmRound(${viewingResultsRound})">✅ Conferma</button>`;
+  document.getElementById('results-subtitle').textContent=`Turno ${viewingResultsRound} — ${isConfirmed?'Confermato':'In corso'}`;
+
+  const pts=computeAllPoints();
+  let html=`<div class="card">
+    <div class="card-header"><span class="card-title">Risultati Turno ${viewingResultsRound}</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Tav.</th><th>Bianco (Pts)</th><th colspan="3" style="text-align:center">Risultato</th><th>Nero (Pts)</th></tr></thead>
+      <tbody>`;
+  for(const pair of rd.pairings){
+    if(pair.whiteId===null){
+      const bp=getPlayer(pair.blackId);
+      html+=`<tr><td>—</td><td colspan="5" style="color:var(--text3)">BYE: ${playerDisplayName(bp)} <span class="badge badge-blue">+${T.settings.byePoints}</span></td></tr>`;
+      continue;
+    }
+    const wp=getPlayer(pair.whiteId),bp=getPlayer(pair.blackId);
+    const r=pair.result;
+    const dis=isConfirmed?`<td colspan="3" style="text-align:center;font-size:16px;font-weight:700">${formatResult(r)||'<span style="color:var(--text3)">—</span>'}</td>`:`
+      <td style="text-align:right;padding:4px 8px">
+        <button class="result-btn ${r==='1-0'?'selected-1-0':''}" onclick="setResult(${viewingResultsRound},${pair.board},'1-0')">1-0</button>
+        <button class="result-btn ${r==='ff-w'?'selected-ff-w':''}" onclick="setResult(${viewingResultsRound},${pair.board},'ff-w')" title="Vittoria bianco per forfait">FF✓</button>
+      </td>
+      <td style="text-align:center;padding:4px">
+        <button class="result-btn ${r==='1/2'?'selected-half':''}" onclick="setResult(${viewingResultsRound},${pair.board},'1/2')">½-½</button>
+      </td>
+      <td style="padding:4px 8px">
+        <button class="result-btn ${r==='0-1'?'selected-0-1':''}" onclick="setResult(${viewingResultsRound},${pair.board},'0-1')">0-1</button>
+        <button class="result-btn ${r==='ff-b'?'selected-ff-b':''}" onclick="setResult(${viewingResultsRound},${pair.board},'ff-b')" title="Vittoria nero per forfait">FF✓</button>
+      </td>`;
+    html+=`<tr>
+      <td><b>${pair.board}</b></td>
+      <td><span class="color-w"></span> <b>${playerDisplayName(wp)}</b> <span style="color:var(--text3)">(${pts[pair.whiteId]||0})</span></td>
+      ${dis}
+      <td><span class="color-b"></span> <b>${playerDisplayName(bp)}</b> <span style="color:var(--text3)">(${pts[pair.blackId]||0})</span></td>
+    </tr>`;
+  }
+  html+=`</tbody></table></div></div>`;
+  content.innerHTML=html;
+}
+
+// ===================================================================
+// RENDER STANDINGS
+// ===================================================================
+function renderStandings(){
+  const standings=computeStandings();
+  document.getElementById('standings-body').innerHTML=standings.map((s,i)=>{
+    const ch=s.colorHist.map(c=>c==='W'?'<span class="ch-w">B</span>':c==='B'?'<span class="ch-b">N</span>':c==='bye'?'<span class="ch-bye">BYE</span>':'').join('');
+    const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+    return `<tr>
+      <td>${medal}<b>${i+1}</b></td>
+      <td><a href="#" onclick="showPlayerCard(${s.player.id})" style="font-weight:600;color:var(--text)">${s.player.surname} ${s.player.name}</a>${s.player.title?` <span class="badge badge-blue">${s.player.title}</span>`:''}</td>
+      <td style="color:var(--text2)">${playerElo(s.player)||'NR'}</td>
+      <td class="score-cell" style="color:${s.points>0?'var(--green)':'var(--text)'}">${s.points}</td>
+      <td>${s.buchholz.toFixed(1)}</td>
+      <td>${s.buchholzCut1.toFixed(1)}</td>
+      <td>${s.sb.toFixed(1)}</td>
+      <td>${s.wins}</td>
+      <td><span class="color-history">${ch}</span></td>
+      <td>${s.player.status==='active'?'<span class="badge badge-green">Attivo</span>':'<span class="badge badge-red">Ritirato</span>'}</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="10" style="text-align:center;padding:30px;color:var(--text3)">Nessun dato disponibile</td></tr>';
+}
+
+// ===================================================================
+// CROSSTABLE
+// ===================================================================
+function renderCrosstable(){
+  const standings=computeStandings();
+  const players=standings.map(s=>s.player);
+  const pts=computeAllPoints();
+  const n=players.length;
+  let html=`<table class="cross-table"><thead><tr><th>#</th><th class="player-col">Giocatore</th>`;
+  for(let i=0;i<n;i++) html+=`<th>${i+1}</th>`;
+  html+=`<th>Pts</th></tr></thead><tbody>`;
+  for(let i=0;i<n;i++){
+    const p=players[i];
+    html+=`<tr><td>${i+1}</td><td class="player-col">${p.surname} ${p.name}</td>`;
+    for(let j=0;j<n;j++){
+      if(i===j){html+=`<td class="cross-self">×</td>`;continue;}
+      const result=getResultBetween(p.id,players[j].id);
+      html+=`<td class="${result===1?'cross-w':result===0?'cross-l':result===0.5?'cross-d':''}">${result===null?'':result===1?'1':result===0?'0':'½'}</td>`;
+    }
+    html+=`<td><b>${pts[p.id]||0}</b></td></tr>`;
+  }
+  html+=`</tbody></table>`;
+  document.getElementById('crosstable-container').innerHTML=html;
+}
+
+function getResultBetween(p1id,p2id){
+  for(const rd of T.rounds_data){
+    for(const pair of rd.pairings){
+      if(pair.whiteId===p1id&&pair.blackId===p2id){
+        if(pair.result==='1-0'||pair.result==='ff-w') return 1;
+        if(pair.result==='0-1'||pair.result==='ff-b') return 0;
+        if(pair.result==='1/2') return 0.5;
+        return null;
+      }
+      if(pair.blackId===p1id&&pair.whiteId===p2id){
+        if(pair.result==='0-1'||pair.result==='ff-b') return 1;
+        if(pair.result==='1-0'||pair.result==='ff-w') return 0;
+        if(pair.result==='1/2') return 0.5;
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+// ===================================================================
+// REPORT PAGE
+// ===================================================================
+function renderReport(){
+  const sel=document.getElementById('report-round-sel');
+  sel.innerHTML=T.rounds_data.map(rd=>`<option value="${rd.number}">Turno ${rd.number}</option>`).join('')||'<option>—</option>';
+}
+
+function showCrosstable(){navigate('classifica');document.querySelectorAll('#page-classifica .tab')[1].click();}
+
+function printRound(){
+  const rn=parseInt(document.getElementById('report-round-sel').value);
+  const rd=T.rounds_data.find(r=>r.number===rn);
+  if(!rd){showAlert('Turno non trovato','err');return;}
+  const pts=computeAllPoints();
+  let html=`<style>body{font-family:sans-serif}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:6px 8px}th{background:#eee}</style>`;
+  html+=`<h2>${T.name} — Turno ${rn}</h2><p>${T.location}, ${T.dateStart}</p><table><thead><tr><th>Tav.</th><th>Bianco</th><th>Pts</th><th>Nero</th><th>Pts</th><th>Risultato</th></tr></thead><tbody>`;
+  for(const pair of rd.pairings){
+    if(pair.whiteId===null){html+=`<tr><td>—</td><td colspan="4">BYE: ${playerDisplayName(getPlayer(pair.blackId))}</td><td>BYE</td></tr>`;continue;}
+    html+=`<tr><td>${pair.board}</td><td>${playerDisplayName(getPlayer(pair.whiteId))}</td><td>${pts[pair.whiteId]||0}</td><td>${playerDisplayName(getPlayer(pair.blackId))}</td><td>${pts[pair.blackId]||0}</td><td>${formatResult(pair.result)||''}</td></tr>`;
+  }
+  html+=`</tbody></table>`;
+  printHTML(html,`Turno ${rn} — ${T.name}`);
+}
+
+function printStandings(){
+  const standings=computeStandings();
+  let html=`<style>body{font-family:sans-serif}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:5px 7px}th{background:#eee}</style>`;
+  html+=`<h2>${T.name} — Classifica dopo turno ${T.currentRound}</h2><table><thead><tr><th>#</th><th>Giocatore</th><th>Elo</th><th>Punti</th><th>Buchholz</th><th>Buch-1</th><th>SB</th><th>Vinte</th></tr></thead><tbody>`;
+  html+=standings.map((s,i)=>`<tr><td>${i+1}</td><td>${s.player.surname} ${s.player.name}</td><td>${playerElo(s.player)||'NR'}</td><td><b>${s.points}</b></td><td>${s.buchholz.toFixed(1)}</td><td>${s.buchholzCut1.toFixed(1)}</td><td>${s.sb.toFixed(1)}</td><td>${s.wins}</td></tr>`).join('');
+  html+=`</tbody></table>`;
+  printHTML(html,`Classifica — ${T.name}`);
+}
+
+function printCrosstable(){
+  renderCrosstable();
+  const ct=document.getElementById('crosstable-container').innerHTML;
+  let html=`<style>body{font-family:sans-serif;font-size:11px}table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:3px 5px}th{background:#eee}.player-col{text-align:left;white-space:nowrap}</style>`;
+  html+=`<h2>${T.name} — Tabellone</h2>${ct}`;
+  printHTML(html,`Tabellone — ${T.name}`);
+}
+
+function printPlayers(){
+  let html=`<style>body{font-family:sans-serif}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:5px 7px}th{background:#eee}</style>`;
+  html+=`<h2>${T.name} — Lista Giocatori</h2><table><thead><tr><th>#</th><th>Cognome</th><th>Nome</th><th>Nasc.</th><th>Società</th><th>Elo ITA</th><th>Elo FIDE</th><th>Cat.</th></tr></thead><tbody>`;
+  const ps=[...T.players].sort((a,b)=>playerElo(b)-playerElo(a));
+  ps.forEach((p,i)=>{html+=`<tr><td>${i+1}</td><td>${p.surname}</td><td>${p.name}</td><td>${p.birth||''}</td><td>${p.club||''}</td><td>${p.eloIta||'NR'}</td><td>${p.eloFide||'NR'}</td><td>${p.category||''}</td></tr>`;});
+  html+=`</tbody></table>`;
+  printHTML(html,`Giocatori — ${T.name}`);
+}
+
+function printHTML(html,title){
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><title>${title}</title></head><body>${html}</body></html>`);
+  w.document.close();
+  w.print();
+}
+
+// ===================================================================
+// SETTINGS PAGE
+// ===================================================================
+function updateSystemHint(){
+  const sys = document.getElementById('cfg-system').value;
+  const hint = document.getElementById('cfg-system-hint');
+  if(sys === 'round-robin'){
+    hint.textContent = 'ℹ️ Il numero di turni viene calcolato automaticamente in base al numero di giocatori attivi (N-1 se pari, N se dispari) quando generi il Turno 1. Il calendario si fissa a quel momento: cambiare l\'elenco giocatori dopo non lo ricalcola automaticamente.';
+  } else {
+    hint.textContent = '';
+  }
+}
+
+function renderSettings(){
+  document.getElementById('cfg-system').value=T.settings.system;
+  updateSystemHint();
+  document.getElementById('cfg-group-sort').value=T.settings.groupSort;
+  document.getElementById('cfg-color-priority').value=T.settings.colorPriority;
+  document.getElementById('cfg-max-same-color').value=T.settings.maxSameColor;
+  document.getElementById('cfg-bye-rule').value=T.settings.byeRule;
+  document.getElementById('cfg-bye-points').value=T.settings.byePoints;
+  document.getElementById('cfg-allow-rematch').checked=T.settings.allowRematch;
+  document.getElementById('cfg-warn-color').checked=T.settings.warnColor;
+  document.getElementById('cfg-auto-bye').checked=T.settings.autoBye;
+  document.getElementById('cfg-lock-rounds').checked=T.settings.lockRounds;
+  renderTiebreakList();
+  updateFSIStatus();
+}
+
+function renderTiebreakList(){
+  const list=document.getElementById('tiebreak-list');
+  list.innerHTML=T.settings.tiebreaks.map((tb,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:12px;color:var(--text3);width:20px">${i+1}.</span>
+      <span style="flex:1;font-size:13px">${TIEBREAK_LABELS[tb]||tb}</span>
+      <button class="btn btn-ghost btn-xs" onclick="moveTiebreak(${i},-1)" ${i===0?'disabled':''}>↑</button>
+      <button class="btn btn-ghost btn-xs" onclick="moveTiebreak(${i},1)" ${i===T.settings.tiebreaks.length-1?'disabled':''}>↓</button>
+    </div>`).join('');
+}
+
+function moveTiebreak(i,dir){
+  const tb=T.settings.tiebreaks;
+  const ni=i+dir;
+  if(ni<0||ni>=tb.length) return;
+  [tb[i],tb[ni]]=[tb[ni],tb[i]];
+  renderTiebreakList();
+}
+
+function resetTiebreaks(){
+  T.settings.tiebreaks=['points','buchholz','buchholz-cut1','sonneborn-berger','wins','direct'];
+  renderTiebreakList();
+}
+
+function saveSettings(){
+  T.settings.system=document.getElementById('cfg-system').value;
+  T.settings.groupSort=document.getElementById('cfg-group-sort').value;
+  T.settings.colorPriority=document.getElementById('cfg-color-priority').value;
+  T.settings.maxSameColor=parseInt(document.getElementById('cfg-max-same-color').value);
+  T.settings.byeRule=document.getElementById('cfg-bye-rule').value;
+  T.settings.byePoints=parseFloat(document.getElementById('cfg-bye-points').value);
+  T.settings.allowRematch=document.getElementById('cfg-allow-rematch').checked;
+  T.settings.warnColor=document.getElementById('cfg-warn-color').checked;
+  T.settings.autoBye=document.getElementById('cfg-auto-bye').checked;
+  T.settings.lockRounds=document.getElementById('cfg-lock-rounds').checked;
+  saveLocal();
+  showAlert('Impostazioni salvate.','ok');
+}
+
+function resetSettings(){
+  T.settings={system:'italian-swiss',groupSort:'elo-ita',colorPriority:'absolute',maxSameColor:2,byeRule:'last',byePoints:1,allowRematch:false,warnColor:true,autoBye:true,lockRounds:true,tiebreaks:['points','buchholz','buchholz-cut1','sonneborn-berger','wins','direct']};
+  renderSettings();
+}
+
+// ===================================================================
+// TOURNAMENT FORM
+// ===================================================================
+function saveTournament(){
+  T.name=document.getElementById('t-name').value.trim()||'Torneo';
+  T.location=document.getElementById('t-location').value.trim();
+  T.city=document.getElementById('t-city').value.trim();
+  T.dateStart=document.getElementById('t-date-start').value;
+  T.dateEnd=document.getElementById('t-date-end').value;
+  T.arbiter=document.getElementById('t-arbiter').value.trim();
+  T.organizer=document.getElementById('t-organizer').value.trim();
+  T.rounds=parseInt(document.getElementById('t-rounds').value)||7;
+  T.timeControl=document.getElementById('t-time').value.trim();
+  T.cadence=document.getElementById('t-cadence').value;
+  T.category=document.getElementById('t-category').value.trim();
+  T.notes=document.getElementById('t-notes').value.trim();
+  saveLocal();
+  updateTopbar();
+  showAlert('Torneo salvato.','ok');
+}
+
+function loadTournamentForm(){
+  document.getElementById('t-name').value=T.name||'';
+  document.getElementById('t-location').value=T.location||'';
+  document.getElementById('t-city').value=T.city||'';
+  document.getElementById('t-date-start').value=T.dateStart||'';
+  document.getElementById('t-date-end').value=T.dateEnd||'';
+  document.getElementById('t-arbiter').value=T.arbiter||'';
+  document.getElementById('t-organizer').value=T.organizer||'';
+  document.getElementById('t-rounds').value=T.rounds||7;
+  document.getElementById('t-current-round').value=T.currentRound||0;
+  document.getElementById('t-time').value=T.timeControl||'';
+  document.getElementById('t-cadence').value=T.cadence||'Standard';
+  document.getElementById('t-category').value=T.category||'';
+  document.getElementById('t-notes').value=T.notes||'';
+}
+
+function newTournament(){
+  confirm2('Creare un nuovo torneo? Tutti i dati attuali non salvati andranno persi.',()=>{
+    T={name:'Nuovo Torneo',location:'',city:'',dateStart:'',dateEnd:'',arbiter:'',organizer:'',rounds:7,currentRound:0,timeControl:'',cadence:'Standard',minElo:'',category:'',notes:'',players:[],rounds_data:[],settings:{system:'italian-swiss',groupSort:'elo-ita',colorPriority:'absolute',maxSameColor:2,byeRule:'last',byePoints:1,allowRematch:false,warnColor:true,autoBye:true,lockRounds:true,tiebreaks:['points','buchholz','buchholz-cut1','sonneborn-berger','wins','direct']}};
+    nextPlayerId=1;viewingRound=null;viewingResultsRound=null;
+    loadTournamentForm();updateTopbar();saveLocal();navigate('torneo');
+  });
+}
+
+// ===================================================================
+// CSV / JSON IMPORT / EXPORT
+// ===================================================================
+function importCSVTrigger(){document.getElementById('file-csv').click();}
+function importJSONTrigger(){document.getElementById('file-json').click();}
+
+function importCSV(event){
+  const file=event.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const lines=e.target.result.split('\n').filter(l=>l.trim());
+    let imported=0;
+    for(let i=0;i<lines.length;i++){
+      const l=lines[i];
+      if(i===0&&(l.toLowerCase().includes('cognome')||l.toLowerCase().includes('surname'))) continue;
+      const parts=l.split(/[;,\t]/);
+      if(parts.length<2) continue;
+      const p={
+        id:nextPlayerId++,
+        surname:(parts[0]||'').trim(),name:(parts[1]||'').trim(),
+        birth:(parts[2]||'').trim(),club:(parts[3]||'').trim(),
+        city:(parts[4]||'').trim(),eloIta:parseInt(parts[5])||0,
+        eloFide:parseInt(parts[6])||0,category:(parts[7]||'').trim(),
+        membership:(parts[8]||'').trim(),status:'active',presence:'yes',
+        title:'',email:'',phone:''
+      };
+      if(p.surname&&p.name) {T.players.push(p);imported++;}
+    }
+    saveLocal();renderPlayers();updateTopbar();
+    showAlert(`${imported} giocatori importati da CSV.`,'ok');
+  };
+  reader.readAsText(file,'UTF-8');
+  event.target.value='';
+}
+
+function importJSON(event){
+  const file=event.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!data.name||!data.players) throw new Error('Formato non valido');
+      T=data;
+      nextPlayerId=Math.max(...T.players.map(p=>p.id),0)+1;
+      viewingRound=T.currentRound||null;
+      viewingResultsRound=T.currentRound||null;
+      loadTournamentForm();renderPlayers();renderSettings();updateTopbar();
+      showAlert('Backup caricato correttamente.','ok');
+    }catch(err){showAlert('Errore nel file JSON: '+err.message,'err');}
+  };
+  reader.readAsText(file,'UTF-8');
+  event.target.value='';
+}
+
+function exportJSON(){
+  const data=JSON.stringify(T,null,2);
+  download(`torneo-${(T.name||'backup').replace(/\s/g,'-')}.json`,data,'application/json');
+}
+
+function exportPlayersCSV(){
+  const rows=[['N.','Cognome','Nome','Data Nasc.','Società','Città','Elo ITA','Elo FIDE','Categoria','Tessera']];
+  T.players.forEach((p,i)=>rows.push([i+1,p.surname,p.name,p.birth||'',p.club||'',p.city||'',p.eloIta||0,p.eloFide||0,p.category||'',p.membership||'']));
+  download(`giocatori-${T.name||'torneo'}.csv`,rows.map(r=>r.join(';')).join('\n'),'text/csv');
+}
+
+function exportStandingsCSV(){
+  const standings=computeStandings();
+  const rows=[['#','Cognome','Nome','Elo','Punti','Buchholz','Buch-1','SB','Vittorie']];
+  standings.forEach((s,i)=>rows.push([i+1,s.player.surname,s.player.name,playerElo(s.player)||0,s.points,s.buchholz.toFixed(1),s.buchholzCut1.toFixed(1),s.sb.toFixed(1),s.wins]));
+  download(`classifica-${T.name||'torneo'}.csv`,rows.map(r=>r.join(';')).join('\n'),'text/csv');
+}
+
+function download(filename,content,mime){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:mime}));
+  a.download=filename;a.click();
+}
+
+// ===================================================================
+// LOCAL STORAGE
+// ===================================================================
+function saveLocal(){
+  try{localStorage.setItem('torneo-scacchi',JSON.stringify({T,nextPlayerId}));}catch(e){}
+}
+
+function loadLocal(){
+  try{
+    const d=localStorage.getItem('torneo-scacchi');
+    if(d){
+      const parsed=JSON.parse(d);
+      T=parsed.T;
+      nextPlayerId=parsed.nextPlayerId||Math.max(...T.players.map(p=>p.id),0)+1;
+      viewingRound=T.currentRound||null;
+      viewingResultsRound=T.currentRound||null;
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+// ===================================================================
+// DEMO DATA
+// ===================================================================
+// Player IDs: 1=Ferrari, 2=Bianchi, 3=Romano, 4=Conti, 5=Ricci,
+//             6=Lombardi, 7=Marini, 8=Gallo, 9=Riva, 10=Fontana,
+//             11=Moretti, 12=Esposito, 13=Cattaneo, 14=De Luca, 15=Pavan
+//
+// Round 1 (15 players → 7 tables + 1 bye):
+//   Seeding (Elo): 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+//   S1=[1,2,3,4,5,6,7], S2=[8,9,10,11,12,13,14], bye=15
+//   Boards: 1(1W-8B), 2(2W-9B), 3(3W-10B), 4(4W-11B), 5(5W-12B), 6(6W-13B), 7(7W-14B)
+//
+// Round 2: generated from actual round-1 scores (hardcoded to be consistent).
+//
+function loadDemo(){
+  confirm2('Caricare i dati demo? Sostituirà tutti i dati attuali.',()=>{
+
+    // Reset state
+    nextPlayerId = 1;
+    viewingRound = null;
+    viewingResultsRound = null;
+
+    // Settings
+    const defSettings = {
+      system:'italian-swiss', groupSort:'elo-ita', colorPriority:'absolute',
+      maxSameColor:2, byeRule:'last', byePoints:1, allowRematch:false,
+      warnColor:true, autoBye:true, lockRounds:true,
+      tiebreaks:['points','buchholz','buchholz-cut1','sonneborn-berger','wins','direct']
+    };
+
+    // Players (IDs 1–15)
+    const dp = [
+      {id:1, surname:'Ferrari',  name:'Marco',    birth:'1985-03-12', club:'Milano 1',       city:'Milano',  eloIta:2150, eloFide:2110, title:'FM',  category:'S',   membership:'MI001'},
+      {id:2, surname:'Bianchi',  name:'Luca',     birth:'1990-07-22', club:'Torino 64',      city:'Torino',  eloIta:2080, eloFide:2050, title:'',    category:'S',   membership:'TO002'},
+      {id:3, surname:'Romano',   name:'Giulia',   birth:'1995-11-05', club:'Roma Scacchi',   city:'Roma',    eloIta:1950, eloFide:1920, title:'WFM', category:'A',   membership:'RM003'},
+      {id:4, surname:'Conti',    name:'Andrea',   birth:'1978-09-30', club:'Napoli Chess',   city:'Napoli',  eloIta:1900, eloFide:0,    title:'',    category:'S',   membership:'NA004'},
+      {id:5, surname:'Ricci',    name:'Sofia',    birth:'2005-01-18', club:'Milano 1',       city:'Milano',  eloIta:1820, eloFide:1800, title:'',    category:'J',   membership:'MI005'},
+      {id:6, surname:'Lombardi', name:'Pietro',   birth:'1968-06-25', club:'Bergamo 2000',   city:'Bergamo', eloIta:1780, eloFide:0,    title:'',    category:'S',   membership:'BG006'},
+      {id:7, surname:'Marini',   name:'Elena',    birth:'2002-04-10', club:'Verona Regia',   city:'Verona',  eloIta:1750, eloFide:1720, title:'',    category:'J',   membership:'VR007'},
+      {id:8, surname:'Gallo',    name:'Roberto',  birth:'1975-12-03', club:'Palermo Chess',  city:'Palermo', eloIta:1700, eloFide:0,    title:'',    category:'S',   membership:'PA008'},
+      {id:9, surname:'Riva',     name:'Chiara',   birth:'2007-08-14', club:'Torino 64',      city:'Torino',  eloIta:1650, eloFide:1610, title:'',    category:'U18', membership:'TO009'},
+      {id:10,surname:'Fontana',  name:'Giorgio',  birth:'1992-02-28', club:'Firenze Reale',  city:'Firenze', eloIta:1620, eloFide:0,    title:'',    category:'A',   membership:'FI010'},
+      {id:11,surname:'Moretti',  name:'Valentina',birth:'1999-10-17', club:'Bologna 64',     city:'Bologna', eloIta:1580, eloFide:1550, title:'',    category:'A',   membership:'BO011'},
+      {id:12,surname:'Esposito', name:'Davide',   birth:'2001-05-09', club:'Napoli Chess',   city:'Napoli',  eloIta:1540, eloFide:0,    title:'',    category:'J',   membership:'NA012'},
+      {id:13,surname:'Cattaneo', name:'Irene',    birth:'2009-03-22', club:'Milano 1',       city:'Milano',  eloIta:1490, eloFide:0,    title:'',    category:'U16', membership:'MI013'},
+      {id:14,surname:'De Luca',  name:'Filippo',  birth:'1960-07-11', club:'Siracusa Chess', city:'Siracusa',eloIta:1440, eloFide:0,    title:'',    category:'S',   membership:'SR014'},
+      {id:15,surname:'Pavan',    name:'Marta',    birth:'2006-09-30', club:'Verona Regia',   city:'Verona',  eloIta:1380, eloFide:0,    title:'',    category:'U18', membership:'VR015'},
+    ];
+    dp.forEach(p => { p.status='active'; p.presence='yes'; p.email=''; p.phone=''; });
+    nextPlayerId = 16;
+
+    // ── TURNO 1 ──
+    // 15 players: S1=[1,2,3,4,5,6,7] vs S2=[8,9,10,11,12,13,14], bye=15
+    // All S1 start White (round 1, odd, no history)
+    // Results: 1-0 / 0-1 / ½-½ chosen to create interesting score spread
+    const r1 = [
+      { board:1, whiteId:1,  blackId:8,  result:'1-0'  }, // Ferrari vince
+      { board:2, whiteId:2,  blackId:9,  result:'1-0'  }, // Bianchi vince
+      { board:3, whiteId:3,  blackId:10, result:'1/2'  }, // patta
+      { board:4, whiteId:4,  blackId:11, result:'1-0'  }, // Conti vince
+      { board:5, whiteId:5,  blackId:12, result:'0-1'  }, // Esposito vince
+      { board:6, whiteId:6,  blackId:13, result:'1/2'  }, // patta
+      { board:7, whiteId:7,  blackId:14, result:'1-0'  }, // Marini vince
+      { board:8, whiteId:null, blackId:15, result:'bye' }, // Pavan bye
+    ];
+
+    // ── TURNO 2 ──
+    // Scores after T1: 1=1, 2=1, 3=0.5, 4=1, 5=0, 6=0.5, 7=1,
+    //                  8=0, 9=0, 10=0.5, 11=0, 12=1, 13=0.5, 14=0, 15=1(bye)
+    //
+    // Score groups (sorted by Elo within group):
+    //  1 pt: [1(2150), 2(2080), 4(1900), 7(1750), 12(1540), 15(1380)]  → 6 players
+    //  0.5:  [3(1950), 6(1780), 10(1620), 13(1490)]                     → 4 players
+    //  0:    [8(1700), 9(1650), 11(1580), 14(1440)]                     → 4 players, bye=15 already used
+    //
+    // Group 1pt (6 players): S1=[1,2,4], S2=[7,12,15]
+    //   no previous encounter: ✓
+    //   Colors: T1 white→1,2,4; so they need Black now: Black=1,2,4; White=7,12,15
+    //   Board 1: 7W-1B, Board 2: 12W-2B, Board 3: 15W-4B
+    //
+    // Group 0.5pt (4 players): S1=[3,6], S2=[10,13]
+    //   T1 colors: 3W,6W → need Black; White=10,13
+    //   Board 4: 10W-3B, Board 5: 13W-6B
+    //
+    // Group 0pt (4 players): S1=[8,9], S2=[11,14]
+    //   T1 colors: 8B,9B → need White; White=8,9
+    //   Board 6: 8W-11B, Board 7: 9W-14B
+    //
+    const r2 = [
+      { board:1, whiteId:7,  blackId:1,  result:'0-1'  }, // Ferrari vince (nero)
+      { board:2, whiteId:12, blackId:2,  result:'1-0'  }, // Esposito (sorpresa!)
+      { board:3, whiteId:15, blackId:4,  result:'0-1'  }, // Conti vince
+      { board:4, whiteId:10, blackId:3,  result:'1/2'  }, // patta
+      { board:5, whiteId:13, blackId:6,  result:'0-1'  }, // Lombardi vince
+      { board:6, whiteId:8,  blackId:11, result:'1-0'  }, // Gallo vince
+      { board:7, whiteId:9,  blackId:14, result:'1/2'  }, // patta
+    ];
+
+    // ── TURNO 3 ── (aperto, generato dal motore)
+    // Prima aggiorniamo T con players e i 2 turni completati, poi chiediamo al motore
+    T = {
+      name:'Torneo Primavera 2025', location:'Circolo Scacchistico Milanese',
+      city:'Milano', dateStart:'2025-04-05', dateEnd:'2025-04-06',
+      arbiter:'Arbitro Nazionale Verdi', organizer:'ASD Scacchi Milano',
+      rounds:7, currentRound:2, timeControl:"90'+30'", cadence:'Standard',
+      minElo:'', category:'Open', notes:'Torneo a premi. Prima edizione.',
+      players: dp,
+      rounds_data:[
+        { number:1, status:'confirmed', pairings: r1 },
+        { number:2, status:'confirmed', pairings: r2 }
+      ],
+      settings: defSettings
+    };
+
+    // Generate round 3 from the engine using correct history
+    const { pairings: r3, warnings: w3 } = generatePairings(3);
+    T.rounds_data.push({ number:3, status:'open', pairings: r3 });
+    T.currentRound = 3;
+    viewingRound = 3;
+    viewingResultsRound = 3;
+
+    saveLocal();
+    loadTournamentForm();
+    renderSettings();
+    updateTopbar();
+    navigate('dashboard');
+
+    const warnMsg = w3.length > 0
+      ? ' Avvisi turno 3: ' + w3.join(' | ')
+      : '';
+    showAlert('Dati demo caricati! 15 giocatori, 2 turni confermati, 3° in corso.' + warnMsg, 'ok');
+  });
+}
+
+// ===================================================================
+// UTILITY
+// ===================================================================
+function formatResult(r){
+  if(!r) return '';
+  if(r==='1-0') return '<span style="color:var(--green);font-weight:700">1-0</span>';
+  if(r==='0-1') return '<span style="color:var(--red);font-weight:700">0-1</span>';
+  if(r==='1/2') return '<span style="color:var(--yellow);font-weight:700">½-½</span>';
+  if(r==='bye') return '<span style="color:var(--purple);font-weight:700">BYE</span>';
+  if(r==='ff-w') return '<span style="color:var(--green);font-weight:700">+/-</span>';
+  if(r==='ff-b') return '<span style="color:var(--red);font-weight:700">-/+</span>';
+  return r;
+}
+
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+function confirm2(msg,cb){
+  document.getElementById('confirm-msg').textContent=msg;
+  document.getElementById('confirm-ok-btn').onclick=()=>{closeModal('modal-confirm');cb();};
+  openModal('modal-confirm');
+}
+
+let alertTimer=null;
+function showAlert(msg,type='info'){
+  const colors={ok:'var(--green)',err:'var(--red)',warn:'var(--yellow)',info:'var(--accent)'};
+  const el=document.createElement('div');
+  el.style.cssText=`position:fixed;bottom:20px;right:20px;background:var(--bg2);border:1px solid ${colors[type]||colors.info};color:${colors[type]||colors.info};padding:10px 16px;border-radius:8px;font-size:13px;font-weight:500;z-index:9999;box-shadow:var(--shadow);max-width:360px;`;
+  el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),3500);
+}
+
+function toggleTheme(){document.body.classList.toggle('light');}
+
+// ===================================================================
+// BOOT
+// ===================================================================
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open'));}});
+document.querySelectorAll('.modal-overlay').forEach(m=>{m.addEventListener('click',e=>{if(e.target===m) m.classList.remove('open');});});
+
+const loaded=loadLocal();
+loadFSIListFromStorage();
+// Whether or not a saved tournament was found, just render normally: if none
+// was found, T already defaults to an empty tournament (see top of file) —
+// no demo data is auto-loaded. The "Carica Demo" button on the dashboard
+// remains available for anyone who wants to explore the app with sample data.
+loadTournamentForm();
+renderSettings();
+updateTopbar();
+renderDashboard();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
